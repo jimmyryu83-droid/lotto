@@ -25,6 +25,7 @@ import {
   Shuffle,
   Loader2
 } from 'lucide-react';
+import { LottoChatbot, LottoDrawRecord } from './src/components/LottoChatbot';
 
 /**
  * 로또 회차 데이터 타입 정의
@@ -721,6 +722,26 @@ export default function App() {
     setSelectedNumbers([...numbers]);
     setActiveTab('manual');
     showToast('선택한 번호가 [내 번호 분석기]에 로드되었습니다.');
+  };
+
+  // 챗봇 전달용 역대 당첨 번호 데이터 변환 (LottoDrawRecord 형식 매핑)
+  const chatbotHistoryData = useMemo<LottoDrawRecord[]>(
+    () =>
+      historyData.map(item => ({
+        drwNo: item.round,
+        drwNoDate: item.date,
+        numbers: item.numbers,
+        bonus: item.bonus
+      })),
+    [historyData]
+  );
+
+  // 챗봇에서 '내 분석기에 바로 꽂기' 클릭 시 6개 번호 세팅 및 분석 탭 전환
+  const handleApplyChatbotNumbers = (numbers: number[]) => {
+    setSelectedNumbers([...numbers].sort((a, b) => a - b));
+    setActiveTab('manual');
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+    showToast('럭키봇 추천 번호가 [내 번호 분석기]에 적용되었습니다.');
   };
 
   // 최신 동기화 회차들의 번호가 반영된 동적 누적 출현 통계
@@ -1864,6 +1885,13 @@ export default function App() {
           </div>
         </div>
       </footer>
+
+      {/* AI 로또 도사 럭키봇 챗봇 위젯 */}
+      <LottoChatbot
+        historyData={chatbotHistoryData}
+        selectedNumbers={selectedNumbers}
+        onApplyNumbers={handleApplyChatbotNumbers}
+      />
     </div>
   );
 }
