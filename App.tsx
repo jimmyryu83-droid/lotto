@@ -29,6 +29,7 @@ import {
 } from 'lucide-react';
 import { LottoChatbot, LottoDrawRecord } from './src/components/LottoChatbot';
 import { QrShareModal, QrMode } from './src/components/QrShareModal';
+import rawLottoHistory from './src/data/lottoHistory.json';
 
 /**
  * 로또 회차 데이터 타입 정의
@@ -79,62 +80,19 @@ export async function fetchLottoRoundData(drwNo: number): Promise<LottoHistoryIt
   return null;
 }
 
-// 역대 실제 및 공인 기준 주요 최신 45개 회차 데이터셋
-const LOTTO_HISTORY_DATA: LottoHistoryItem[] = [
-  { round: 1140, date: '2024-10-05', numbers: [7, 10, 22, 29, 31, 38], bonus: 15 },
-  { round: 1139, date: '2024-09-28', numbers: [5, 12, 15, 30, 37, 40], bonus: 18 },
-  { round: 1138, date: '2024-09-21', numbers: [14, 16, 19, 20, 29, 34], bonus: 40 },
-  { round: 1137, date: '2024-09-14', numbers: [4, 9, 12, 15, 33, 45], bonus: 26 },
-  { round: 1136, date: '2024-09-07', numbers: [21, 24, 32, 34, 36, 42], bonus: 22 },
-  { round: 1135, date: '2024-08-31', numbers: [1, 6, 13, 19, 21, 33], bonus: 4 },
-  { round: 1134, date: '2024-08-24', numbers: [3, 7, 9, 13, 19, 24], bonus: 23 },
-  { round: 1133, date: '2024-08-17', numbers: [13, 14, 20, 28, 29, 34], bonus: 23 },
-  { round: 1132, date: '2024-08-10', numbers: [6, 7, 19, 28, 34, 41], bonus: 5 },
-  { round: 1131, date: '2024-08-03', numbers: [1, 2, 6, 14, 27, 38], bonus: 33 },
-  { round: 1130, date: '2024-07-27', numbers: [15, 19, 21, 25, 27, 28], bonus: 40 },
-  { round: 1129, date: '2024-07-20', numbers: [5, 10, 11, 17, 28, 34], bonus: 22 },
-  { round: 1128, date: '2024-07-13', numbers: [1, 5, 8, 16, 28, 33], bonus: 45 },
-  { round: 1127, date: '2024-07-06', numbers: [10, 15, 24, 30, 31, 37], bonus: 44 },
-  { round: 1126, date: '2024-06-29', numbers: [4, 5, 9, 11, 37, 40], bonus: 7 },
-  { round: 1125, date: '2024-06-22', numbers: [6, 14, 25, 33, 40, 44], bonus: 30 },
-  { round: 1124, date: '2024-06-15', numbers: [15, 19, 21, 32, 34, 40], bonus: 25 },
-  { round: 1123, date: '2024-06-08', numbers: [13, 19, 21, 24, 34, 35], bonus: 26 },
-  { round: 1122, date: '2024-06-01', numbers: [13, 19, 21, 26, 37, 43], bonus: 4 },
-  { round: 1121, date: '2024-05-25', numbers: [6, 24, 31, 32, 38, 44], bonus: 8 },
-  { round: 1120, date: '2024-05-18', numbers: [2, 19, 26, 31, 38, 41], bonus: 34 },
-  { round: 1119, date: '2024-05-11', numbers: [1, 9, 12, 13, 20, 45], bonus: 3 },
-  { round: 1118, date: '2024-05-04', numbers: [11, 13, 14, 15, 16, 45], bonus: 3 },
-  { round: 1117, date: '2024-04-27', numbers: [3, 4, 9, 30, 33, 45], bonus: 13 },
-  { round: 1116, date: '2024-04-20', numbers: [15, 16, 17, 25, 30, 31], bonus: 32 },
-  { round: 1115, date: '2024-04-13', numbers: [7, 12, 23, 32, 34, 36], bonus: 8 },
-  { round: 1114, date: '2024-04-06', numbers: [10, 16, 19, 32, 33, 38], bonus: 3 },
-  { round: 1113, date: '2024-03-30', numbers: [11, 13, 20, 21, 32, 44], bonus: 8 },
-  { round: 1112, date: '2024-03-23', numbers: [16, 20, 26, 36, 42, 44], bonus: 24 },
-  { round: 1111, date: '2024-03-16', numbers: [3, 13, 30, 33, 43, 45], bonus: 4 },
-  { round: 1110, date: '2024-03-09', numbers: [3, 7, 11, 20, 22, 41], bonus: 24 },
-  { round: 1109, date: '2024-03-02', numbers: [10, 12, 13, 19, 33, 40], bonus: 2 },
-  { round: 1108, date: '2024-02-24', numbers: [7, 19, 26, 37, 39, 44], bonus: 27 },
-  { round: 1107, date: '2024-02-17', numbers: [6, 14, 30, 31, 40, 41], bonus: 29 },
-  { round: 1106, date: '2024-02-10', numbers: [1, 3, 4, 29, 42, 45], bonus: 36 },
-  { round: 1105, date: '2024-02-03', numbers: [6, 16, 34, 37, 39, 40], bonus: 11 },
-  { round: 1104, date: '2024-01-27', numbers: [1, 7, 21, 30, 35, 38], bonus: 2 },
-  { round: 1103, date: '2024-01-20', numbers: [10, 12, 29, 31, 40, 44], bonus: 2 },
-  { round: 1102, date: '2024-01-13', numbers: [13, 14, 22, 26, 37, 38], bonus: 20 },
-  { round: 1101, date: '2024-01-06', numbers: [6, 7, 13, 28, 36, 42], bonus: 41 },
-  { round: 1100, date: '2023-12-30', numbers: [17, 26, 29, 30, 31, 43], bonus: 12 },
-  { round: 1099, date: '2023-12-23', numbers: [3, 20, 28, 38, 40, 43], bonus: 4 },
-  { round: 1098, date: '2023-12-16', numbers: [12, 16, 21, 24, 41, 43], bonus: 15 },
-  { round: 1097, date: '2023-12-09', numbers: [14, 33, 34, 35, 37, 40], bonus: 4 },
-  { round: 1096, date: '2023-12-02', numbers: [1, 12, 16, 19, 23, 43], bonus: 34 },
-];
+// 동행복권 1회차~1253회차 전체 공식 당첨 번호 데이터셋 (history.xlsx 변환 JSON)
+const LOTTO_HISTORY_DATA: LottoHistoryItem[] = rawLottoHistory as LottoHistoryItem[];
 
-// 1~45번 공의 공인 누적 출현 빈도수 (약 1,140회 기준)
-const CUMULATIVE_BALL_STATS: Record<number, number> = {
-  1: 188, 2: 173, 3: 182, 4: 179, 5: 165, 6: 180, 7: 185, 8: 169, 9: 147, 10: 178,
-  11: 179, 12: 191, 13: 187, 14: 184, 15: 176, 16: 174, 17: 183, 18: 172, 19: 170, 20: 186,
-  21: 177, 22: 151, 23: 163, 24: 180, 25: 160, 26: 182, 27: 193, 28: 168, 29: 159, 30: 169,
-  31: 177, 32: 164, 33: 192, 34: 195, 35: 173, 36: 171, 37: 181, 38: 181, 39: 178, 40: 184,
-  41: 158, 42: 167, 43: 190, 44: 173, 45: 181,
+// 전체 회차 배열로부터 1~45번 공별 누적 출현 빈도수를 계산하는 헬퍼
+const buildBallStatsFromHistory = (historyList: LottoHistoryItem[]): Record<number, number> => {
+  const stats: Record<number, number> = {};
+  for (let i = 1; i <= 45; i++) stats[i] = 0;
+  historyList.forEach((item) => {
+    item.numbers.forEach((n) => {
+      if (stats[n] !== undefined) stats[n] += 1;
+    });
+  });
+  return stats;
 };
 
 // 로또 공 색상 규정 헬퍼 (45개 번호를 9개씩 5개 색상 구간으로 균등 분할)
@@ -542,8 +500,9 @@ const generateLottoSet = (algorithmType: string, customHistory: LottoHistoryItem
       }
     }
   } else if (algorithmType === 'hot') {
+    const cumulativeStats = buildBallStatsFromHistory(customHistory);
     const weights = allBalls.map((n) => {
-      const base = CUMULATIVE_BALL_STATS[n] || 170;
+      const base = cumulativeStats[n] || 160;
       const recentBoost = (recentCounts[n] || 0) * 15;
       return { num: n, weight: base + recentBoost };
     });
@@ -564,8 +523,10 @@ const generateLottoSet = (algorithmType: string, customHistory: LottoHistoryItem
     }
     return Array.from(picked).sort((a, b) => a - b);
   } else if (algorithmType === 'cold') {
+    const cumulativeStats = buildBallStatsFromHistory(customHistory);
+    const maxCumulative = Math.max(...Object.values(cumulativeStats), 200);
     const weights = allBalls.map((n) => {
-      const baseReverse = 220 - (CUMULATIVE_BALL_STATS[n] || 170);
+      const baseReverse = maxCumulative + 30 - (cumulativeStats[n] || 160);
       const recentReverse = 6 - (recentCounts[n] || 0);
       return { num: n, weight: Math.max(10, baseReverse + recentReverse * 20) };
     });
@@ -621,18 +582,29 @@ export default function App() {
   // 탭 제어: 'manual' (내 번호 분석), 'recommend' (AI 번호 뽑기), 'history' (역대 당첨번호), 'stats' (1~45 통계)
   const [activeTab, setActiveTab] = useState('manual');
 
-  // 동행복권 실시간 회차 데이터 및 동기화 상태 (로컬 스토리지 캐시 우선 로드)
+  // 동행복권 전체 회차(1~1253회) 기본 데이터와 로컬 스토리지 신규 동기화 캐시를 병합 로드
   const [historyData, setHistoryData] = useState<LottoHistoryItem[]>(() => {
+    const roundMap = new Map<number, LottoHistoryItem>();
+    LOTTO_HISTORY_DATA.forEach((item) => roundMap.set(item.round, item));
+
     try {
       const cached = localStorage.getItem('lotto_history_cache');
       if (cached) {
         const parsed = JSON.parse(cached);
-        if (Array.isArray(parsed) && parsed.length > 0) return parsed;
+        if (Array.isArray(parsed)) {
+          parsed.forEach((item: LottoHistoryItem) => {
+            // 기본 JSON(1~1253회)에 없는 신규 회차(1254회~)만 추가 반영
+            if (item && typeof item.round === 'number' && !roundMap.has(item.round)) {
+              roundMap.set(item.round, item);
+            }
+          });
+        }
       }
     } catch (e) {
       console.error('캐시 로드 실패:', e);
     }
-    return LOTTO_HISTORY_DATA;
+
+    return Array.from(roundMap.values()).sort((a, b) => b.round - a.round);
   });
 
   const [isSyncing, setIsSyncing] = useState(false);
@@ -653,6 +625,12 @@ export default function App() {
   const [searchRound, setSearchRound] = useState('');
   const [filterBalls, setFilterBalls] = useState<number[]>([]);
   const [includeBonusInFilter, setIncludeBonusInFilter] = useState(true);
+  const [visibleHistoryCount, setVisibleHistoryCount] = useState(50);
+
+  // 필터/검색 조건이 바뀌면 표시 개수를 50개로 리셋해 스크롤·렌더링 성능 유지
+  useEffect(() => {
+    setVisibleHistoryCount(50);
+  }, [searchRound, filterBalls, includeBonusInFilter]);
 
   // 히스토리 번호 필터 다중 선택 토글
   const toggleFilterBall = (num: number) => {
@@ -797,7 +775,7 @@ export default function App() {
   const syncLatestLottoData = async (currentList: LottoHistoryItem[], force = false) => {
     const calculatedTarget = calculateLatestRound();
     const currentMax =
-      currentList.length > 0 ? Math.max(...currentList.map((item) => item.round)) : 1140;
+      currentList.length > 0 ? Math.max(...currentList.map((item) => item.round)) : 1253;
 
     if (calculatedTarget <= currentMax && !force) {
       setSyncStatus(`최신 ${currentMax}회차까지 연동 완료`);
@@ -839,7 +817,9 @@ export default function App() {
         newFetched.forEach((item) => roundMap.set(item.round, item));
         const merged = Array.from(roundMap.values()).sort((a, b) => b.round - a.round);
         try {
-          localStorage.setItem('lotto_history_cache', JSON.stringify(merged));
+          // 기본 JSON(1~1253회) 이후 새로 동기화된 회차만 경량 캐시로 저장
+          const extraRounds = merged.filter((item) => item.round > 1253);
+          localStorage.setItem('lotto_history_cache', JSON.stringify(extraRounds));
         } catch (e) {
           console.error('캐시 저장 실패:', e);
         }
@@ -978,22 +958,19 @@ export default function App() {
     showToast('🍀 럭키봇 추천 번호가 [내 번호 분석]에 바로 적용됐어요!');
   };
 
-  // 최신 동기화 회차들의 번호가 반영된 동적 누적 출현 통계
-  const dynamicBallStats = useMemo(() => {
-    const stats: Record<number, number> = { ...CUMULATIVE_BALL_STATS };
-    historyData.forEach((item) => {
-      if (item.round > 1140) {
-        item.numbers.forEach((n) => {
-          stats[n] = (stats[n] || 0) + 1;
-        });
-      }
-    });
-    return stats;
-  }, [historyData]);
+  // 전체 회차(1회~최신회) 데이터를 기반으로 실시간 누적 출현 통계 계산
+  const dynamicBallStats = useMemo(() => buildBallStatsFromHistory(historyData), [historyData]);
 
   // 통계 탭용 Top / Bottom 출현 번호 및 정렬 리스트 계산
-  const { top5Balls, bottom5Balls, colorGroupStats, minStatCount, maxStatCount, sortedAllStats } =
-    useMemo(() => {
+  const {
+    top5Balls,
+    bottom5Balls,
+    colorGroupStats,
+    minStatCount,
+    maxStatCount,
+    avgStatCount,
+    sortedAllStats,
+  } = useMemo(() => {
       const entries = Object.entries(dynamicBallStats).map(([k, v]) => ({
         num: parseInt(k, 10),
         count: v,
@@ -1035,6 +1012,7 @@ export default function App() {
         colorGroupStats: groupSums,
         minStatCount: minCount,
         maxStatCount: maxCount,
+        avgStatCount: Math.round(groupSums.total / 45),
         sortedAllStats: sortedList,
       };
     }, [dynamicBallStats, statsSortBy]);
@@ -1119,7 +1097,7 @@ export default function App() {
                       <span className="relative inline-flex rounded-full h-2 w-2 bg-emerald-500" />
                     </span>
                     <span className="text-emerald-800 font-bold" title={syncStatus}>
-                      최신 <span className="font-num">{historyData[0]?.round || 1140}</span>회
+                      최신 <span className="font-num">{historyData[0]?.round || 1253}</span>회
                     </span>
                     <button
                       onClick={() => syncLatestLottoData(historyData, true)}
@@ -1976,7 +1954,7 @@ export default function App() {
                     <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
                     <input
                       type="text"
-                      placeholder="회차 검색 (예: 1140)"
+                      placeholder="회차 검색 (예: 1253)"
                       value={searchRound}
                       onChange={(e) => setSearchRound(e.target.value)}
                       className="bg-slate-50 border border-slate-200 rounded-2xl pl-9 pr-3.5 py-2 text-xs font-bold text-slate-800 placeholder-slate-400 focus:outline-none focus:border-emerald-400 focus:bg-white w-40 sm:w-44"
@@ -2118,85 +2096,107 @@ export default function App() {
                   </button>
                 </div>
               ) : (
-                filteredHistory.map((item) => {
-                  const sum = item.numbers.reduce((a, b) => a + b, 0);
-                  const odd = item.numbers.filter((n) => n % 2 !== 0).length;
-                  const even = 6 - odd;
-                  const low = item.numbers.filter((n) => n <= 22).length;
-                  const high = 6 - low;
+                <>
+                  {filteredHistory.slice(0, visibleHistoryCount).map((item) => {
+                    const sum = item.numbers.reduce((a, b) => a + b, 0);
+                    const odd = item.numbers.filter((n) => n % 2 !== 0).length;
+                    const even = 6 - odd;
+                    const low = item.numbers.filter((n) => n <= 22).length;
+                    const high = 6 - low;
 
-                  return (
-                    <div
-                      key={item.round}
-                      className="bg-white border border-slate-200/80 hover:border-emerald-300 rounded-3xl p-4 sm:p-5 shadow-[0_6px_20px_rgba(15,23,42,0.03)] transition flex flex-col lg:flex-row lg:items-center justify-between gap-4"
-                    >
-                      {/* 회차 및 날짜 */}
-                      <div className="flex items-center gap-3.5">
-                        <div className="bg-emerald-50 border border-emerald-200/70 px-3.5 py-2 rounded-2xl text-center min-w-[78px]">
-                          <span className="text-[10px] text-emerald-700 font-bold block">제</span>
-                          <span className="font-num text-lg font-black text-emerald-700 leading-tight">
-                            {item.round}
-                          </span>
-                          <span className="text-[10px] text-emerald-700 font-bold block">회차</span>
-                        </div>
-                        <div>
-                          <div className="text-xs text-slate-500 font-bold">{item.date} 추첨</div>
-                          <div className="flex items-center gap-1.5 mt-1.5 flex-wrap text-[11px]">
-                            <span className="bg-amber-50 text-amber-800 px-2 py-0.5 rounded-lg font-bold">
-                              합 <strong className="font-num">{sum}</strong>
+                    return (
+                      <div
+                        key={item.round}
+                        className="bg-white border border-slate-200/80 hover:border-emerald-300 rounded-3xl p-4 sm:p-5 shadow-[0_6px_20px_rgba(15,23,42,0.03)] transition flex flex-col lg:flex-row lg:items-center justify-between gap-4"
+                      >
+                        {/* 회차 및 날짜 */}
+                        <div className="flex items-center gap-3.5">
+                          <div className="bg-emerald-50 border border-emerald-200/70 px-3.5 py-2 rounded-2xl text-center min-w-[78px]">
+                            <span className="text-[10px] text-emerald-700 font-bold block">제</span>
+                            <span className="font-num text-lg font-black text-emerald-700 leading-tight">
+                              {item.round}
                             </span>
-                            <span className="bg-sky-50 text-sky-800 px-2 py-0.5 rounded-lg font-bold">
-                              홀짝 <strong className="font-num">{odd}:{even}</strong>
-                            </span>
-                            <span className="bg-violet-50 text-violet-800 px-2 py-0.5 rounded-lg font-bold">
-                              고저 <strong className="font-num">{low}:{high}</strong>
-                            </span>
+                            <span className="text-[10px] text-emerald-700 font-bold block">회차</span>
+                          </div>
+                          <div>
+                            <div className="text-xs text-slate-500 font-bold">{item.date} 추첨</div>
+                            <div className="flex items-center gap-1.5 mt-1.5 flex-wrap text-[11px]">
+                              <span className="bg-amber-50 text-amber-800 px-2 py-0.5 rounded-lg font-bold">
+                                합 <strong className="font-num">{sum}</strong>
+                              </span>
+                              <span className="bg-sky-50 text-sky-800 px-2 py-0.5 rounded-lg font-bold">
+                                홀짝 <strong className="font-num">{odd}:{even}</strong>
+                              </span>
+                              <span className="bg-violet-50 text-violet-800 px-2 py-0.5 rounded-lg font-bold">
+                                고저 <strong className="font-num">{low}:{high}</strong>
+                              </span>
+                            </div>
                           </div>
                         </div>
-                      </div>
 
-                      {/* 당첨 번호 6개 + 보너스 번호 */}
-                      <div className="flex items-center gap-2 flex-wrap">
-                        {item.numbers.map((num) => {
-                          const isMatched = filterBalls.includes(num);
-                          return (
-                            <button
-                              key={num}
-                              onClick={() => toggleFilterBall(num)}
-                              className={`cursor-pointer focus:outline-none rounded-full transition ${
-                                isMatched ? 'ring-2 ring-emerald-500 ring-offset-2' : ''
-                              }`}
-                              title={`${num}번 필터 ${isMatched ? '해제' : '추가'}`}
-                            >
-                              <LottoBall number={num} size="md" />
-                            </button>
-                          );
-                        })}
-                        <span className="text-slate-400 font-black px-1 text-base">+</span>
+                        {/* 당첨 번호 6개 + 보너스 번호 */}
+                        <div className="flex items-center gap-2 flex-wrap">
+                          {item.numbers.map((num) => {
+                            const isMatched = filterBalls.includes(num);
+                            return (
+                              <button
+                                key={num}
+                                onClick={() => toggleFilterBall(num)}
+                                className={`cursor-pointer focus:outline-none rounded-full transition ${
+                                  isMatched ? 'ring-2 ring-emerald-500 ring-offset-2' : ''
+                                }`}
+                                title={`${num}번 필터 ${isMatched ? '해제' : '추가'}`}
+                              >
+                                <LottoBall number={num} size="md" />
+                              </button>
+                            );
+                          })}
+                          <span className="text-slate-400 font-black px-1 text-base">+</span>
+                          <button
+                            onClick={() => toggleFilterBall(item.bonus)}
+                            className={`cursor-pointer focus:outline-none rounded-full transition ${
+                              includeBonusInFilter && filterBalls.includes(item.bonus)
+                                ? 'ring-2 ring-emerald-500 ring-offset-2'
+                                : ''
+                            }`}
+                            title={`보너스 번호 ${item.bonus}번 필터 토글`}
+                          >
+                            <LottoBall number={item.bonus} size="md" isBonus={true} />
+                          </button>
+                        </div>
+
+                        {/* 내 분석기로 불러오기 */}
                         <button
-                          onClick={() => toggleFilterBall(item.bonus)}
-                          className={`cursor-pointer focus:outline-none rounded-full transition ${
-                            includeBonusInFilter && filterBalls.includes(item.bonus)
-                              ? 'ring-2 ring-emerald-500 ring-offset-2'
-                              : ''
-                          }`}
-                          title={`보너스 번호 ${item.bonus}번 필터 토글`}
+                          onClick={() => loadIntoAnalyzer(item.numbers)}
+                          className="self-end lg:self-center px-3.5 py-2 bg-slate-100 hover:bg-emerald-100 hover:text-emerald-800 text-xs font-extrabold text-slate-700 rounded-xl flex items-center gap-1.5 transition"
                         >
-                          <LottoBall number={item.bonus} size="md" isBonus={true} />
+                          <span>이 번호 분석</span>
+                          <ArrowRight className="w-3.5 h-3.5" />
                         </button>
                       </div>
+                    );
+                  })}
 
-                      {/* 내 분석기로 불러오기 */}
+                  {/* 더 보기 페이지네이션 컨트롤 (1,253회차 전체 빠른 렌더링 유지) */}
+                  {filteredHistory.length > visibleHistoryCount && (
+                    <div className="flex flex-wrap items-center justify-center gap-2.5 pt-3">
                       <button
-                        onClick={() => loadIntoAnalyzer(item.numbers)}
-                        className="self-end lg:self-center px-3.5 py-2 bg-slate-100 hover:bg-emerald-100 hover:text-emerald-800 text-xs font-extrabold text-slate-700 rounded-xl flex items-center gap-1.5 transition"
+                        type="button"
+                        onClick={() => setVisibleHistoryCount((prev) => prev + 50)}
+                        className="rounded-2xl bg-emerald-500 hover:bg-emerald-600 px-5 py-2.5 text-xs font-black text-white shadow-sm transition active:scale-95"
                       >
-                        <span>이 번호 분석</span>
-                        <ArrowRight className="w-3.5 h-3.5" />
+                        50개 회차 더 보기 ({visibleHistoryCount} / {filteredHistory.length}회 표시 중)
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setVisibleHistoryCount(filteredHistory.length)}
+                        className="rounded-2xl border border-slate-200 bg-white hover:bg-slate-50 px-4 py-2.5 text-xs font-extrabold text-slate-600 transition active:scale-95"
+                      >
+                        전체 {filteredHistory.length}회 모두 보기
                       </button>
                     </div>
-                  );
-                })
+                  )}
+                </>
               )}
             </div>
           </div>
@@ -2349,7 +2349,7 @@ export default function App() {
                     1~45 전체 번호 출현 랭킹 & 차트
                   </h3>
                   <p className="text-xs text-slate-400 mt-0.5">
-                    최신 동기화 회차가 반영된 실시간 누적 빈도예요 (평균 약 177회)
+                    1회~{historyData[0]?.round || 1253}회 전체({historyData.length}개 회차) 실시간 누적 빈도예요 (평균 약 {avgStatCount}회)
                   </p>
                 </div>
 
@@ -2380,8 +2380,8 @@ export default function App() {
                   // 최소~최대 차이를 직관적으로 볼 수 있도록 상대 스케일 계산 (20% ~ 100%)
                   const span = Math.max(1, maxStatCount - minStatCount);
                   const relativeRatio = 20 + ((count - minStatCount) / span) * 80;
-                  const isHigh = count >= 185;
-                  const isLow = count <= 165;
+                  const isHigh = count >= avgStatCount + 8;
+                  const isLow = count <= avgStatCount - 8;
 
                   return (
                     <div
