@@ -649,9 +649,26 @@ export default function App() {
   const [generatedGames, setGeneratedGames] = useState<number[][]>([]);
   const [isGenerating, setIsGenerating] = useState(false);
 
-  // 히스토리 필터 상태
+  // 히스토리 필터 상태 (다중 번호 AND 조건 및 보너스 번호 포함 토글)
   const [searchRound, setSearchRound] = useState('');
-  const [filterBall, setFilterBall] = useState<number | null>(null);
+  const [filterBalls, setFilterBalls] = useState<number[]>([]);
+  const [includeBonusInFilter, setIncludeBonusInFilter] = useState(true);
+
+  // 히스토리 번호 필터 다중 선택 토글
+  const toggleFilterBall = (num: number) => {
+    setFilterBalls((prev) =>
+      prev.includes(num)
+        ? prev.filter((n) => n !== num)
+        : [...prev, num].sort((a, b) => a - b)
+    );
+  };
+
+  // 히스토리 필터 초기화
+  const resetHistoryFilters = () => {
+    setSearchRound('');
+    setFilterBalls([]);
+    setIncludeBonusInFilter(true);
+  };
 
   // 통계 탭 정렬 기준 상태 ('num' | 'desc' | 'asc')
   const [statsSortBy, setStatsSortBy] = useState<'num' | 'desc' | 'asc'>('num');
@@ -1022,20 +1039,22 @@ export default function App() {
       };
     }, [dynamicBallStats, statsSortBy]);
 
-  // 필터링된 히스토리
+  // 필터링된 히스토리 (선택한 번호들이 모두 함께 당첨된 회차 — AND 조건)
   const filteredHistory = useMemo(() => {
     return historyData.filter((item) => {
       if (searchRound && !String(item.round).includes(searchRound.trim())) {
         return false;
       }
-      if (filterBall !== null) {
-        if (!item.numbers.includes(filterBall) && item.bonus !== filterBall) {
-          return false;
-        }
+      if (filterBalls.length > 0) {
+        const targetPool = includeBonusInFilter
+          ? [...item.numbers, item.bonus]
+          : item.numbers;
+        const allMatched = filterBalls.every((num) => targetPool.includes(num));
+        if (!allMatched) return false;
       }
       return true;
     });
-  }, [historyData, searchRound, filterBall]);
+  }, [historyData, searchRound, filterBalls, includeBonusInFilter]);
 
   // 총합 황금구간 슬라이더 위치 계산 (최소 21 ~ 최대 255)
   const sumMarkerPercent = analysisReport
@@ -1935,9 +1954,9 @@ export default function App() {
            ======================================================== */}
         {activeTab === 'history' && (
           <div className="space-y-6">
-            {/* 검색 및 빠른 번호 필터 카드 */}
-            <div className="bg-white border border-emerald-100 rounded-3xl p-5 sm:p-6 shadow-[0_10px_30px_rgba(16,185,129,0.06)]">
-              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            {/* 검색 및 1~45 미니 번호판 필터 카드 */}
+            <div className="bg-white border border-emerald-100 rounded-3xl p-5 sm:p-6 shadow-[0_10px_30px_rgba(16,185,129,0.06)] space-y-4">
+              <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
                 <div>
                   <div className="inline-flex items-center gap-1.5 text-xs font-extrabold text-emerald-700 bg-emerald-50 px-3 py-1 rounded-full border border-emerald-100 mb-1.5">
                     <span>📅</span>
@@ -1947,12 +1966,12 @@ export default function App() {
                     역대 당첨 번호 모아보기
                   </h2>
                   <p className="text-xs sm:text-sm text-slate-500 mt-1">
-                    총 <strong className="text-emerald-600">{historyData.length}개 회차</strong>(최신 {historyData[0]?.round || 1140}회) 수록 · 공을 클릭하면 해당 번호가 나온 회차만 모아봐요!
+                    원하는 번호를 여러 개 선택하면 <strong>모두 함께 당첨된 회차(AND 조건)</strong>를 바로 찾아줘요!
                   </p>
                 </div>
 
-                {/* 회차 번호 검색창 */}
-                <div className="flex items-center gap-2">
+                {/* 우측 컨트롤: 회차 검색 + 보너스 포함 토글 + 필터 초기화 */}
+                <div className="flex flex-wrap items-center gap-2.5">
                   <div className="relative">
                     <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
                     <input
@@ -1960,48 +1979,143 @@ export default function App() {
                       placeholder="회차 검색 (예: 1140)"
                       value={searchRound}
                       onChange={(e) => setSearchRound(e.target.value)}
-                      className="bg-slate-50 border border-slate-200 rounded-2xl pl-9 pr-3.5 py-2 text-xs font-bold text-slate-800 placeholder-slate-400 focus:outline-none focus:border-emerald-400 focus:bg-white"
+                      className="bg-slate-50 border border-slate-200 rounded-2xl pl-9 pr-3.5 py-2 text-xs font-bold text-slate-800 placeholder-slate-400 focus:outline-none focus:border-emerald-400 focus:bg-white w-40 sm:w-44"
                     />
                   </div>
-                  {filterBall !== null && (
-                    <button
-                      onClick={() => setFilterBall(null)}
-                      className="flex items-center gap-1 text-xs font-extrabold bg-emerald-100 text-emerald-800 px-3 py-2 rounded-2xl hover:bg-emerald-200 transition"
+
+                  {/* 보너스 번호 포함/제외 토글 스위치 */}
+                  <button
+                    type="button"
+                    role="switch"
+                    aria-checked={includeBonusInFilter}
+                    onClick={() => setIncludeBonusInFilter((prev) => !prev)}
+                    className={`flex items-center gap-2 rounded-2xl border px-3 py-2 text-xs font-extrabold transition ${
+                      includeBonusInFilter
+                        ? 'border-emerald-200 bg-emerald-50 text-emerald-800'
+                        : 'border-slate-200 bg-slate-50 text-slate-500'
+                    }`}
+                  >
+                    <span>보너스 {includeBonusInFilter ? '포함' : '제외'}</span>
+                    <span
+                      className={`relative inline-flex h-5 w-9 items-center rounded-full transition-colors ${
+                        includeBonusInFilter ? 'bg-emerald-500' : 'bg-slate-300'
+                      }`}
                     >
-                      <span>{filterBall}번 해제</span>
-                      <RotateCcw className="w-3 h-3" />
-                    </button>
-                  )}
+                      <span
+                        className={`inline-block h-4 w-4 transform rounded-full bg-white shadow transition-transform ${
+                          includeBonusInFilter ? 'translate-x-[18px]' : 'translate-x-0.5'
+                        }`}
+                      />
+                    </span>
+                  </button>
+
+                  {/* 필터 초기화 버튼 */}
+                  <button
+                    type="button"
+                    onClick={resetHistoryFilters}
+                    disabled={!searchRound && filterBalls.length === 0 && includeBonusInFilter}
+                    className="flex items-center gap-1.5 text-xs font-extrabold bg-rose-50 text-rose-600 border border-rose-200 px-3 py-2 rounded-2xl hover:bg-rose-100 disabled:opacity-40 disabled:hover:bg-rose-50 transition active:scale-95"
+                  >
+                    <RotateCcw className="w-3.5 h-3.5" />
+                    <span>필터 초기화</span>
+                  </button>
                 </div>
               </div>
 
-              {/* 자주 찾는 번호 빠른 필터 칩 */}
-              <div className="mt-4 pt-3.5 border-t border-slate-100 flex items-center gap-2 overflow-x-auto pb-1 text-xs">
-                <span className="text-slate-500 font-extrabold shrink-0 flex items-center gap-1">
-                  <Filter className="w-3.5 h-3.5 text-emerald-500" />
-                  번호 필터:
-                </span>
-                {[7, 12, 14, 19, 21, 28, 33, 34, 40, 45].map((b) => (
-                  <button
-                    key={b}
-                    onClick={() => setFilterBall(filterBall === b ? null : b)}
-                    className={`font-num shrink-0 px-3 py-1 rounded-full font-extrabold transition ${
-                      filterBall === b
-                        ? 'bg-emerald-500 text-white shadow-sm'
-                        : 'bg-slate-100 text-slate-600 hover:bg-emerald-50 hover:text-emerald-700'
-                    }`}
-                  >
-                    {b}번
-                  </button>
-                ))}
+              {/* 1~45 컴팩트 미니 번호판 필터 (9열 x 5행 = 색상대별 9개씩 정렬) */}
+              <div className="pt-4 border-t border-slate-100 space-y-3">
+                <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
+                  <div className="flex items-center gap-1.5 font-extrabold text-slate-600">
+                    <Filter className="w-3.5 h-3.5 text-emerald-500" />
+                    <span>1~45 다중 번호 필터</span>
+                    <span className="text-[11px] font-semibold text-slate-400">
+                      (클릭하여 선택/해제 · 동시 출현 AND 조건)
+                    </span>
+                  </div>
+
+                  {/* 필터링 결과 건수 배지 */}
+                  <div className="flex items-center gap-1.5 rounded-full bg-emerald-50 border border-emerald-200/80 px-3 py-1 text-xs font-extrabold text-emerald-800">
+                    <span>검색 결과</span>
+                    <span className="font-num text-sm font-black text-emerald-600">
+                      {filteredHistory.length}회
+                    </span>
+                    <span className="text-[11px] font-semibold text-emerald-600/70">
+                      / 전체 {historyData.length}회
+                    </span>
+                  </div>
+                </div>
+
+                {/* 선택된 번호 조건 칩 미리보기 */}
+                {filterBalls.length > 0 && (
+                  <div className="flex flex-wrap items-center gap-1.5 rounded-2xl bg-emerald-50/60 border border-emerald-100 px-3 py-2 text-xs">
+                    <span className="font-extrabold text-emerald-800 mr-1">
+                      선택 조건 ({filterBalls.length}개 모두 포함):
+                    </span>
+                    {filterBalls.map((num) => {
+                      const config = getBallColorConfig(num);
+                      return (
+                        <button
+                          key={num}
+                          onClick={() => toggleFilterBall(num)}
+                          className={`font-num inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-black shadow-xs transition hover:opacity-85 ${config.bg} ${config.text}`}
+                          title={`${num}번 필터 해제`}
+                        >
+                          <span>{num}</span>
+                          <X className="w-3 h-3 opacity-80" />
+                        </button>
+                      );
+                    })}
+                  </div>
+                )}
+
+                {/* 9열 x 5행 컴팩트 미니 번호판 (각 행이 노랑/파랑/빨강/회색/초록 9개 구간과 일치) */}
+                <div className="grid grid-cols-9 gap-1 sm:gap-1.5 p-2.5 sm:p-3 rounded-2xl bg-slate-50/90 border border-slate-100">
+                  {Array.from({ length: 45 }, (_, i) => i + 1).map((num) => {
+                    const isActive = filterBalls.includes(num);
+                    const config = getBallColorConfig(num);
+                    return (
+                      <button
+                        key={num}
+                        type="button"
+                        onClick={() => toggleFilterBall(num)}
+                        className={`font-num h-8 sm:h-9 rounded-xl text-xs font-black transition-all duration-150 relative flex items-center justify-center active:scale-90 ${
+                          isActive
+                            ? `${config.bg} ${config.text} shadow-sm ring-2 ring-emerald-400 scale-[0.97]`
+                            : `bg-white text-slate-700 border border-slate-200/80 ${config.softBg}`
+                        }`}
+                        title={`${num}번 ${isActive ? '선택 해제' : '필터에 추가'}`}
+                      >
+                        {!isActive && (
+                          <span
+                            className={`absolute top-1 right-1 w-1.5 h-1.5 rounded-full opacity-55 ${config.dot}`}
+                          />
+                        )}
+                        {num}
+                      </button>
+                    );
+                  })}
+                </div>
               </div>
             </div>
 
             {/* 히스토리 카드 리스트 */}
             <div className="space-y-3">
               {filteredHistory.length === 0 ? (
-                <div className="bg-white border border-slate-200 rounded-3xl p-12 text-center text-slate-500 text-sm font-bold">
-                  조건에 맞는 회차가 아직 없어요 😅 다른 번호로 검색해 보세요!
+                <div className="bg-white border border-slate-200 rounded-3xl p-10 text-center space-y-3">
+                  <div className="text-sm font-bold text-slate-500">
+                    선택한 조건에 모두 일치하는 회차가 아직 없어요 😅
+                  </div>
+                  <p className="text-xs text-slate-400">
+                    번호 개수를 줄이거나 보너스 포함 옵션을 변경해 보세요.
+                  </p>
+                  <button
+                    type="button"
+                    onClick={resetHistoryFilters}
+                    className="inline-flex items-center gap-1.5 rounded-2xl bg-emerald-500 hover:bg-emerald-600 px-4 py-2 text-xs font-black text-white shadow-sm transition active:scale-95"
+                  >
+                    <RotateCcw className="w-3.5 h-3.5" />
+                    <span>필터 초기화하기</span>
+                  </button>
                 </div>
               ) : (
                 filteredHistory.map((item) => {
@@ -2043,21 +2157,30 @@ export default function App() {
 
                       {/* 당첨 번호 6개 + 보너스 번호 */}
                       <div className="flex items-center gap-2 flex-wrap">
-                        {item.numbers.map((num) => (
-                          <button
-                            key={num}
-                            onClick={() => setFilterBall(num)}
-                            className="cursor-pointer focus:outline-none"
-                            title={`${num}번 포함 회차만 보기`}
-                          >
-                            <LottoBall number={num} size="md" />
-                          </button>
-                        ))}
+                        {item.numbers.map((num) => {
+                          const isMatched = filterBalls.includes(num);
+                          return (
+                            <button
+                              key={num}
+                              onClick={() => toggleFilterBall(num)}
+                              className={`cursor-pointer focus:outline-none rounded-full transition ${
+                                isMatched ? 'ring-2 ring-emerald-500 ring-offset-2' : ''
+                              }`}
+                              title={`${num}번 필터 ${isMatched ? '해제' : '추가'}`}
+                            >
+                              <LottoBall number={num} size="md" />
+                            </button>
+                          );
+                        })}
                         <span className="text-slate-400 font-black px-1 text-base">+</span>
                         <button
-                          onClick={() => setFilterBall(item.bonus)}
-                          className="cursor-pointer focus:outline-none"
-                          title={`보너스 번호 ${item.bonus}번`}
+                          onClick={() => toggleFilterBall(item.bonus)}
+                          className={`cursor-pointer focus:outline-none rounded-full transition ${
+                            includeBonusInFilter && filterBalls.includes(item.bonus)
+                              ? 'ring-2 ring-emerald-500 ring-offset-2'
+                              : ''
+                          }`}
+                          title={`보너스 번호 ${item.bonus}번 필터 토글`}
                         >
                           <LottoBall number={item.bonus} size="md" isBonus={true} />
                         </button>
