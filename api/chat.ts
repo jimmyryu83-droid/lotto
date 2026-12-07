@@ -47,6 +47,13 @@ export default async function handler(req: any, res: any) {
     return;
   }
 
+  // 서버 레벨 도메인 가드레일 (로또/행운 무관한 일반 요청 남용 방지)
+  const serverDomainGuardrail =
+    '필수 정책: 당신은 로또 6/45 통계 분석 웹사이트 전용 챗봇입니다. 로또·통계·번호 추천·꿈 해몽·행운·인사와 무관한 요청(요리 레시피, 코딩, 숙제, 번역, 일반 지식 등)에는 실제 정보나 풀이를 절대 제공하지 말고, 유쾌하게 거절한 뒤 로또 주제로 안내하세요.';
+  const finalSystemInstruction = systemInstruction
+    ? `${serverDomainGuardrail}\n\n${systemInstruction}`
+    : serverDomainGuardrail;
+
   try {
     const ai = new GoogleGenAI({ apiKey });
 
@@ -61,7 +68,7 @@ export default async function handler(req: any, res: any) {
           model: modelName,
           contents,
           config: {
-            systemInstruction,
+            systemInstruction: finalSystemInstruction,
             temperature: 0.9,
           },
         });
