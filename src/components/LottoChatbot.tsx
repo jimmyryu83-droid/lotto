@@ -210,12 +210,12 @@ export const LottoChatbot: React.FC<LottoChatbotProps> = ({
         messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
     }, [messages, isOpen]);
 
-    // 로또 공식 볼 색상 반환 (입체 그라데이션)
+    // 로또 볼 색상 반환 (45개 번호를 9개씩 5구간 균등 분할)
     const getBallColor = (num: number) => {
-        if (num <= 10) return 'bg-gradient-to-br from-amber-300 to-amber-500 text-amber-950 border-amber-400';
-        if (num <= 20) return 'bg-gradient-to-br from-sky-400 to-blue-500 text-white border-blue-500';
-        if (num <= 30) return 'bg-gradient-to-br from-rose-400 to-pink-500 text-white border-rose-500';
-        if (num <= 40) return 'bg-gradient-to-br from-slate-400 to-slate-600 text-white border-slate-500';
+        if (num <= 9) return 'bg-gradient-to-br from-amber-300 to-amber-500 text-amber-950 border-amber-400';
+        if (num <= 18) return 'bg-gradient-to-br from-sky-400 to-blue-500 text-white border-blue-500';
+        if (num <= 27) return 'bg-gradient-to-br from-rose-400 to-pink-500 text-white border-rose-500';
+        if (num <= 36) return 'bg-gradient-to-br from-slate-400 to-slate-600 text-white border-slate-500';
         return 'bg-gradient-to-br from-emerald-400 to-teal-500 text-white border-emerald-500';
     };
 

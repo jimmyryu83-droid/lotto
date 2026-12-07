@@ -134,9 +134,9 @@ const CUMULATIVE_BALL_STATS: Record<number, number> = {
   41: 158, 42: 167, 43: 190, 44: 173, 45: 181,
 };
 
-// 로또 공 색상 규정 헬퍼 (밝고 생동감 있는 컬러 팔레트)
+// 로또 공 색상 규정 헬퍼 (45개 번호를 9개씩 5개 색상 구간으로 균등 분할)
 const getBallColorConfig = (num: number) => {
-  if (num <= 10) {
+  if (num <= 9) {
     return {
       bg: 'bg-gradient-to-br from-amber-300 via-amber-400 to-amber-500',
       text: 'text-amber-950 font-black',
@@ -144,9 +144,9 @@ const getBallColorConfig = (num: number) => {
       softBg: 'hover:bg-amber-50 hover:border-amber-300',
       dot: 'bg-amber-400',
       bar: 'bg-amber-400',
-      name: '1~10 (노랑)',
+      name: '1~9 (노랑)',
     };
-  } else if (num <= 20) {
+  } else if (num <= 18) {
     return {
       bg: 'bg-gradient-to-br from-sky-400 via-blue-500 to-blue-600',
       text: 'text-white font-black',
@@ -154,9 +154,9 @@ const getBallColorConfig = (num: number) => {
       softBg: 'hover:bg-sky-50 hover:border-sky-300',
       dot: 'bg-sky-500',
       bar: 'bg-sky-500',
-      name: '11~20 (파랑)',
+      name: '10~18 (파랑)',
     };
-  } else if (num <= 30) {
+  } else if (num <= 27) {
     return {
       bg: 'bg-gradient-to-br from-rose-400 via-rose-500 to-pink-600',
       text: 'text-white font-black',
@@ -164,9 +164,9 @@ const getBallColorConfig = (num: number) => {
       softBg: 'hover:bg-rose-50 hover:border-rose-300',
       dot: 'bg-rose-500',
       bar: 'bg-rose-500',
-      name: '21~30 (빨강)',
+      name: '19~27 (빨강)',
     };
-  } else if (num <= 40) {
+  } else if (num <= 36) {
     return {
       bg: 'bg-gradient-to-br from-slate-400 via-slate-500 to-slate-600',
       text: 'text-white font-black',
@@ -174,7 +174,7 @@ const getBallColorConfig = (num: number) => {
       softBg: 'hover:bg-slate-100 hover:border-slate-300',
       dot: 'bg-slate-500',
       bar: 'bg-slate-500',
-      name: '31~40 (회색)',
+      name: '28~36 (회색)',
     };
   } else {
     return {
@@ -184,7 +184,7 @@ const getBallColorConfig = (num: number) => {
       softBg: 'hover:bg-emerald-50 hover:border-emerald-300',
       dot: 'bg-emerald-500',
       bar: 'bg-emerald-500',
-      name: '41~45 (초록)',
+      name: '37~45 (초록)',
     };
   }
 };
@@ -406,13 +406,13 @@ const calculateLottoAnalysis = (numbers: number[]) => {
     gradeDesc = '홀짝이나 총합이 한쪽으로 조금 치우친 조합이에요.';
   }
 
-  // 번호대별 분포
+  // 번호대별 분포 (9개씩 5구간 균등 분할)
   const sections = [
-    { label: '1~10', count: sorted.filter((n) => n <= 10).length, color: 'bg-amber-400', soft: 'bg-amber-50 text-amber-800' },
-    { label: '11~20', count: sorted.filter((n) => n > 10 && n <= 20).length, color: 'bg-sky-500', soft: 'bg-sky-50 text-sky-800' },
-    { label: '21~30', count: sorted.filter((n) => n > 20 && n <= 30).length, color: 'bg-rose-500', soft: 'bg-rose-50 text-rose-800' },
-    { label: '31~40', count: sorted.filter((n) => n > 30 && n <= 40).length, color: 'bg-slate-500', soft: 'bg-slate-100 text-slate-700' },
-    { label: '41~45', count: sorted.filter((n) => n > 40).length, color: 'bg-emerald-500', soft: 'bg-emerald-50 text-emerald-800' },
+    { label: '1~9', count: sorted.filter((n) => n <= 9).length, color: 'bg-amber-400', soft: 'bg-amber-50 text-amber-800' },
+    { label: '10~18', count: sorted.filter((n) => n > 9 && n <= 18).length, color: 'bg-sky-500', soft: 'bg-sky-50 text-sky-800' },
+    { label: '19~27', count: sorted.filter((n) => n > 18 && n <= 27).length, color: 'bg-rose-500', soft: 'bg-rose-50 text-rose-800' },
+    { label: '28~36', count: sorted.filter((n) => n > 27 && n <= 36).length, color: 'bg-slate-500', soft: 'bg-slate-100 text-slate-700' },
+    { label: '37~45', count: sorted.filter((n) => n > 36).length, color: 'bg-emerald-500', soft: 'bg-emerald-50 text-emerald-800' },
   ];
 
   return {
@@ -872,10 +872,10 @@ export default function App() {
 
       entries.forEach((e) => {
         groupSums.total += e.count;
-        if (e.num <= 10) groupSums.yellow += e.count;
-        else if (e.num <= 20) groupSums.blue += e.count;
-        else if (e.num <= 30) groupSums.red += e.count;
-        else if (e.num <= 40) groupSums.gray += e.count;
+        if (e.num <= 9) groupSums.yellow += e.count;
+        else if (e.num <= 18) groupSums.blue += e.count;
+        else if (e.num <= 27) groupSums.red += e.count;
+        else if (e.num <= 36) groupSums.gray += e.count;
         else groupSums.green += e.count;
       });
 
@@ -1162,27 +1162,27 @@ export default function App() {
                   <span className="text-xs font-semibold text-slate-400">톡톡 눌러서 선택!</span>
                 </div>
 
-                {/* 색상 범례 칩 */}
+                {/* 색상 범례 칩 (9개씩 5구간) */}
                 <div className="flex flex-wrap items-center justify-between gap-1.5 mb-4 p-2.5 bg-slate-50 rounded-2xl border border-slate-100 text-[11px] font-bold">
                   <span className="flex items-center gap-1 text-amber-700">
                     <span className="w-2.5 h-2.5 rounded-full bg-amber-400" />
-                    1~10
+                    1~9
                   </span>
                   <span className="flex items-center gap-1 text-sky-700">
                     <span className="w-2.5 h-2.5 rounded-full bg-sky-500" />
-                    11~20
+                    10~18
                   </span>
                   <span className="flex items-center gap-1 text-rose-700">
                     <span className="w-2.5 h-2.5 rounded-full bg-rose-500" />
-                    21~30
+                    19~27
                   </span>
                   <span className="flex items-center gap-1 text-slate-600">
                     <span className="w-2.5 h-2.5 rounded-full bg-slate-500" />
-                    31~40
+                    28~36
                   </span>
                   <span className="flex items-center gap-1 text-emerald-700">
                     <span className="w-2.5 h-2.5 rounded-full bg-emerald-500" />
-                    41~45
+                    37~45
                   </span>
                 </div>
 
@@ -1986,17 +1986,17 @@ export default function App() {
                 </h3>
               </div>
               <p className="text-xs text-slate-500 mb-4">
-                1~45번 공이 어떤 색상 구간에서 얼마나 자주 뽑혔는지 한눈에 비교해 보세요.
+                1~45번 공을 9개씩 5개 색상 구간으로 균등하게 나누어 누적 출현 비중을 비교해 보세요.
               </p>
 
               {/* 컬러풀 스택 프로그레스 바 */}
               <div className="h-9 w-full rounded-2xl overflow-hidden flex shadow-inner bg-slate-100 p-1 gap-1">
                 {[
-                  { label: '노랑', val: colorGroupStats.yellow, cls: 'bg-amber-400 text-amber-950' },
-                  { label: '파랑', val: colorGroupStats.blue, cls: 'bg-sky-500 text-white' },
-                  { label: '빨강', val: colorGroupStats.red, cls: 'bg-rose-500 text-white' },
-                  { label: '회색', val: colorGroupStats.gray, cls: 'bg-slate-500 text-white' },
-                  { label: '초록', val: colorGroupStats.green, cls: 'bg-emerald-500 text-white' },
+                  { label: '노랑 (1~9)', val: colorGroupStats.yellow, cls: 'bg-amber-400 text-amber-950' },
+                  { label: '파랑 (10~18)', val: colorGroupStats.blue, cls: 'bg-sky-500 text-white' },
+                  { label: '빨강 (19~27)', val: colorGroupStats.red, cls: 'bg-rose-500 text-white' },
+                  { label: '회색 (28~36)', val: colorGroupStats.gray, cls: 'bg-slate-500 text-white' },
+                  { label: '초록 (37~45)', val: colorGroupStats.green, cls: 'bg-emerald-500 text-white' },
                 ].map((seg) => {
                   const pct = (seg.val / colorGroupStats.total) * 100;
                   return (
@@ -2012,27 +2012,27 @@ export default function App() {
                 })}
               </div>
 
-              {/* 범례 칩 */}
+              {/* 범례 칩 (9개씩 균등 5구간) */}
               <div className="flex flex-wrap gap-2 mt-4 text-xs font-bold">
                 <span className="flex items-center gap-1.5 bg-amber-50 text-amber-800 px-3 py-1 rounded-full">
                   <span className="w-2.5 h-2.5 rounded-full bg-amber-400" />
-                  1~10번 · {colorGroupStats.yellow}회
+                  1~9번 · {colorGroupStats.yellow}회
                 </span>
                 <span className="flex items-center gap-1.5 bg-sky-50 text-sky-800 px-3 py-1 rounded-full">
                   <span className="w-2.5 h-2.5 rounded-full bg-sky-500" />
-                  11~20번 · {colorGroupStats.blue}회
+                  10~18번 · {colorGroupStats.blue}회
                 </span>
                 <span className="flex items-center gap-1.5 bg-rose-50 text-rose-800 px-3 py-1 rounded-full">
                   <span className="w-2.5 h-2.5 rounded-full bg-rose-500" />
-                  21~30번 · {colorGroupStats.red}회
+                  19~27번 · {colorGroupStats.red}회
                 </span>
                 <span className="flex items-center gap-1.5 bg-slate-100 text-slate-700 px-3 py-1 rounded-full">
                   <span className="w-2.5 h-2.5 rounded-full bg-slate-500" />
-                  31~40번 · {colorGroupStats.gray}회
+                  28~36번 · {colorGroupStats.gray}회
                 </span>
                 <span className="flex items-center gap-1.5 bg-emerald-50 text-emerald-800 px-3 py-1 rounded-full">
                   <span className="w-2.5 h-2.5 rounded-full bg-emerald-500" />
-                  41~45번(5개) · {colorGroupStats.green}회
+                  37~45번 · {colorGroupStats.green}회
                 </span>
               </div>
             </div>
