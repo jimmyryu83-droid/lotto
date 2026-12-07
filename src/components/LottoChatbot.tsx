@@ -369,80 +369,78 @@ ${buildStatsSummary()}
         };
 
         try {
-            // 1순위: 서버 프록시(/api/chat) 호출 — 모바일/PC 어느 기기에서든 별도 키 입력 없이 즉시 연동
-            const response = await fetch('/api/chat', {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({
-                    contents: historyContents,
-                    systemInstruction,
-                    customApiKey: customApiKey || undefined,
-                }),
-            });
+            if (customApiKey) {
+                // 사용자가 화면에서 개인 API 키를 직접 입력한 경우 클라이언트에서 직접 호출
+                const ai = new GoogleGenAI({ apiKey: customApiKey });
+                let stream;
+                try {
+                    stream = await ai.models.generateContentStream({
+                        model: 'gemini-2.5-flash',
+                        contents: historyContents,
+                        config: {
+                            systemInstruction,
+                            temperature: 0.9,
+                        },
+                    });
+                } catch {
+                    stream = await ai.models.generateContentStream({
+                        model: 'gemini-2.0-flash',
+                        contents: historyContents,
+                        config: {
+                            systemInstruction,
+                            temperature: 0.9,
+                        },
+                    });
+                }
 
-            if (response.ok && response.body) {
-                const reader = response.body.getReader();
-                const decoder = new TextDecoder('utf-8');
                 let fullText = '';
-
-                while (true) {
-                    const { value, done } = await reader.read();
-                    if (done) break;
-                    if (value) {
-                        fullText += decoder.decode(value, { stream: true });
+                for await (const chunk of stream) {
+                    if (chunk.text) {
+                        fullText += chunk.text;
                         updateBotMessage(fullText);
                     }
                 }
-                const tail = decoder.decode();
-                if (tail) {
-                    fullText += tail;
-                    updateBotMessage(fullText);
-                }
-                return;
-            }
-
-            // 서버 프록시에 키가 없거나 로컬 정적 미리보기일 경우 클라이언트 키 폴백 시도
-            const fallbackKey =
-                customApiKey || import.meta.env.VITE_GEMINI_API_KEY || '';
-
-            if (!fallbackKey) {
-                const errPayload = await response.json().catch(() => ({}));
-                if (errPayload?.error === 'SERVER_API_KEY_MISSING') {
-                    setShowKeyInput(true);
-                    throw new Error(
-                        '서버에 Gemini API 키가 아직 등록되지 않았어요. Vercel 환경 변수에 GEMINI_API_KEY를 추가하거나, 상단 열쇠 아이콘에서 키를 입력해 주세요!'
-                    );
-                }
-                throw new Error(errPayload?.message || `서버 응답 오류 (${response.status})`);
-            }
-
-            const ai = new GoogleGenAI({ apiKey: fallbackKey });
-            let stream;
-            try {
-                stream = await ai.models.generateContentStream({
-                    model: 'gemini-2.5-flash',
-                    contents: historyContents,
-                    config: {
+            } else {
+                // 기본 경로: /api/chat 서버리스 함수로 POST 요청 (contents, systemInstruction 전달)
+                const response = await fetch('/api/chat', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        contents: historyContents,
                         systemInstruction,
-                        temperature: 0.9,
-                    },
+                    }),
                 });
-            } catch {
-                stream = await ai.models.generateContentStream({
-                    model: 'gemini-2.0-flash',
-                    contents: historyContents,
-                    config: {
-                        systemInstruction,
-                        temperature: 0.9,
-                    },
-                });
-            }
 
-            let fullText = '';
-            for await (const chunk of stream) {
-                if (chunk.text) {
-                    fullText += chunk.text;
-                    updateBotMessage(fullText);
+                if (!response.ok) {
+                    const errPayload = await response.json().catch(() => ({}));
+                    throw new Error(errPayload?.message || `서버 응답 오류 (${response.status})`);
+                }
+
+                const contentType = response.headers.get('content-type') || '';
+                if (contentType.includes('application/json')) {
+                    const data = await response.json();
+                    updateBotMessage(data?.text || data?.reply || '');
+                } else if (response.body) {
+                    const reader = response.body.getReader();
+                    const decoder = new TextDecoder('utf-8');
+                    let fullText = '';
+
+                    while (true) {
+                        const { value, done } = await reader.read();
+                        if (done) break;
+                        if (value) {
+                            fullText += decoder.decode(value, { stream: true });
+                            updateBotMessage(fullText);
+                        }
+                    }
+                    const tail = decoder.decode();
+                    if (tail) {
+                        fullText += tail;
+                        updateBotMessage(fullText);
+                    }
+                } else {
+                    const text = await response.text();
+                    updateBotMessage(text);
                 }
             }
         } catch (error: any) {
@@ -451,8 +449,8 @@ ${buildStatsSummary()}
                     m.id === botMsgId
                         ? {
                               ...m,
-                              text: `앗, 잠깐 행운 안테나가 흔들렸어요! 🍀💦\n잠시 후 다시 물어봐 주거나 API 키 설정을 확인해 주세요.\n(${
-                                  error?.message || '알 수 없는 오류'
+                              text: `앗, 잠깐 행운 안테나가 흔들렸어요! 🍀💦\n잠시 후 다시 한 번 물어봐 주세요.\n(${
+                                  error?.message || '일시적인 통신 오류'
                               })`,
                           }
                         : m
