@@ -1017,11 +1017,24 @@ export default function App() {
       };
     }, [dynamicBallStats, statsSortBy]);
 
-  // 필터링된 히스토리 (선택한 번호들이 모두 함께 당첨된 회차 — AND 조건)
+  // 필터링된 히스토리 (회차 정확 일치/범위 검색 + 다중 번호 AND 조건)
   const filteredHistory = useMemo(() => {
+    const trimmed = searchRound.trim();
+    const rangeMatch = trimmed.match(/^(\d+)\s*[~-]\s*(\d+)$/);
+    const exactDigits = trimmed.replace(/[^0-9]/g, '');
+
     return historyData.filter((item) => {
-      if (searchRound && !String(item.round).includes(searchRound.trim())) {
-        return false;
+      if (trimmed) {
+        if (rangeMatch) {
+          const minR = Math.min(Number(rangeMatch[1]), Number(rangeMatch[2]));
+          const maxR = Math.max(Number(rangeMatch[1]), Number(rangeMatch[2]));
+          if (item.round < minR || item.round > maxR) return false;
+        } else if (exactDigits) {
+          // 입력한 회차 번호와 정확히 일치하는 회차만 표시 (예: '1' 입력 시 1회차만)
+          if (item.round !== Number(exactDigits)) return false;
+        } else {
+          return false;
+        }
       }
       if (filterBalls.length > 0) {
         const targetPool = includeBonusInFilter
@@ -1954,11 +1967,21 @@ export default function App() {
                     <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
                     <input
                       type="text"
-                      placeholder="회차 검색 (예: 1253)"
+                      placeholder="회차 검색 (예: 1, 1~10)"
                       value={searchRound}
                       onChange={(e) => setSearchRound(e.target.value)}
-                      className="bg-slate-50 border border-slate-200 rounded-2xl pl-9 pr-3.5 py-2 text-xs font-bold text-slate-800 placeholder-slate-400 focus:outline-none focus:border-emerald-400 focus:bg-white w-40 sm:w-44"
+                      className="bg-slate-50 border border-slate-200 rounded-2xl pl-9 pr-8 py-2 text-xs font-bold text-slate-800 placeholder-slate-400 focus:outline-none focus:border-emerald-400 focus:bg-white w-44 sm:w-48"
                     />
+                    {searchRound && (
+                      <button
+                        type="button"
+                        onClick={() => setSearchRound('')}
+                        title="검색어 지우기"
+                        className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600"
+                      >
+                        <X className="w-3.5 h-3.5" />
+                      </button>
+                    )}
                   </div>
 
                   {/* 보너스 번호 포함/제외 토글 스위치 */}
