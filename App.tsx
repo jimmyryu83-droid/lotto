@@ -656,7 +656,7 @@ export default function App() {
   // 통계 탭 정렬 기준 상태 ('num' | 'desc' | 'asc')
   const [statsSortBy, setStatsSortBy] = useState<'num' | 'desc' | 'asc'>('num');
 
-  // 발표용 QR 모달 및 QR 스캔 인터랙션 상태
+  // QR 공유 모달 및 QR 스캔 인터랙션 상태
   const [qrModalOpen, setQrModalOpen] = useState(false);
   const [qrModalMode, setQrModalMode] = useState<QrMode>('lucky');
   const [qrTicketNumbers, setQrTicketNumbers] = useState<number[]>([7, 12, 19, 28, 34, 41]);
@@ -678,7 +678,7 @@ export default function App() {
     setTimeout(() => setCopiedToast(''), 2600);
   };
 
-  // 발표용 QR 모달 열기 헬퍼
+  // QR 공유 모달 열기 헬퍼
   const openQrModal = (mode: QrMode, numbers?: number[]) => {
     setQrModalMode(mode);
     const targetNums =
@@ -715,7 +715,7 @@ export default function App() {
 
     window.setTimeout(() => {
       window.clearInterval(spinTimer);
-      // 현장 미니게임의 재미를 위해 밸런스/랜덤 조합을 자연스럽게 혼합 추첨
+      // 다채로운 등급 결과를 위해 밸런스/랜덤 조합을 자연스럽게 혼합 추첨
       const finalNumbers =
         Math.random() < 0.55
           ? generateLottoSet('balanced', historyData)
@@ -728,7 +728,7 @@ export default function App() {
     }, 1550);
   };
 
-  // QR 모달 내 "학우 화면 미리 체험하기" 액션 핸들러
+  // QR 모달 내 "스캔 화면 미리보기" 액션 핸들러
   const handlePreviewQrAction = (mode: QrMode, numbers: number[]) => {
     if (mode === 'lucky') {
       startLuckyDrawExperience();
@@ -1085,7 +1085,7 @@ export default function App() {
               </div>
             </div>
 
-            {/* 동행복권 최신 회차 연동 상태 배지 & 발표용 QR 버튼 */}
+            {/* 동행복권 최신 회차 연동 상태 배지 & QR 공유 버튼 */}
             <div className="flex items-center gap-2">
               <div className="flex items-center gap-1.5 bg-emerald-50 border border-emerald-200/80 rounded-full px-3 py-1.5 text-xs">
                 {isSyncing ? (
@@ -1117,10 +1117,10 @@ export default function App() {
               <button
                 onClick={() => openQrModal('lucky')}
                 className="flex items-center gap-1.5 rounded-full bg-gradient-to-r from-amber-400 via-orange-400 to-rose-400 px-3.5 py-1.5 text-xs font-black text-white shadow-sm shadow-orange-200 transition hover:brightness-105 active:scale-95"
-                title="수업 발표용 QR 코드 띄우기"
+                title="QR 코드 공유 및 모바일 연결"
               >
                 <QrCode className="w-3.5 h-3.5" />
-                <span>발표용 QR</span>
+                <span>QR 공유</span>
               </button>
             </div>
           </div>
@@ -2321,7 +2321,7 @@ export default function App() {
         </div>
       </footer>
 
-      {/* 발표용 인터랙티브 QR 공유 모달 */}
+      {/* 인터랙티브 QR 공유 모달 */}
       <QrShareModal
         isOpen={qrModalOpen}
         onClose={() => setQrModalOpen(false)}
@@ -2334,7 +2334,7 @@ export default function App() {
         onToast={showToast}
       />
 
-      {/* QR 스캔(?action=lucky) 현장 즉석 행운 추첨 팝업 */}
+      {/* QR 스캔(?action=lucky) 즉석 행운 추첨 팝업 */}
       {luckyDrawModal.isOpen && (
         <div
           className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/65 backdrop-blur-sm p-4"
@@ -2354,7 +2354,7 @@ export default function App() {
                 <div>
                   <h3 className="text-base font-black">오늘의 나만의 행운 번호!</h3>
                   <p className="text-[11px] font-medium text-amber-50">
-                    수업 발표 현장 미니게임 · QR 즉석 추첨
+                    QR 스캔 전용 · 즉석 행운 추첨
                   </p>
                 </div>
               </div>
@@ -2399,7 +2399,7 @@ export default function App() {
                   </h4>
                   {luckyDrawAnalysis && luckyDrawAnalysis.totalScore >= 90 && (
                     <p className="text-xs font-extrabold text-emerald-600">
-                      🙋‍♂️ 지금 바로 발표자님께 손을 번쩍 들어보세요!
+                      🍀 역대 황금 통계에 딱 맞는 상위 S등급 조합이에요!
                     </p>
                   )}
                 </div>

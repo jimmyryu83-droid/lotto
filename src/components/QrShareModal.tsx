@@ -48,14 +48,14 @@ export const QrShareModal: React.FC<QrShareModalProps> = ({
   onToast,
 }) => {
   const [mode, setMode] = useState<QrMode>(initialMode);
-  const [isProjectorMode, setIsProjectorMode] = useState(false);
+  const [isLargeView, setIsLargeView] = useState(false);
   const [copiedUrl, setCopiedUrl] = useState(false);
 
   // 모달이 열릴 때 전달받은 초기 탭 동기화
   React.useEffect(() => {
     if (isOpen) {
       setMode(initialMode);
-      setIsProjectorMode(false);
+      setIsLargeView(false);
     }
   }, [isOpen, initialMode]);
 
@@ -98,25 +98,25 @@ export const QrShareModal: React.FC<QrShareModalProps> = ({
 
   const modeMeta = {
     lucky: {
-      title: '🎰 현장 미니게임: 즉석 행운 번호 추첨',
-      subtitle: '학우들이 QR을 찍으면 각자 휴대폰에서 서로 다른 행운 번호 6개가 추첨돼요!',
-      tip: '💡 발표 멘트 Tip: "지금 QR 찍어보세요! 혹시 S등급(90점 이상) 나오신 분 손 들어보실래요? 🙋‍♂️"',
+      title: '🎰 QR 즉석 행운 번호 추첨',
+      subtitle: 'QR을 스캔하면 스마트폰에서 나만의 행운 번호 6개가 즉석에서 추첨돼요!',
+      tip: '💡 친구나 가족과 함께 QR을 스캔해 누가 더 높은 통계 등급(S~D)이 나오는지 겨뤄보세요! 🏆',
       accent: 'from-amber-400 via-orange-400 to-rose-400',
-      badge: '현장 참여 추천 ⭐',
+      badge: '인기 기능 ✨',
     },
     ticket: {
       title: '🎟️ 내 행운 번호 로또 티켓 공유',
-      subtitle: 'QR을 찍으면 지금 화면의 6개 번호가 상대방 분석기 마킹판에 바로 꽂혀요!',
-      tip: '💡 발표자가 뽑은 번호나 AI 추천 번호를 학우들과 동시에 비교해 볼 때 좋아요!',
+      subtitle: 'QR을 스캔하면 지금 화면의 6개 번호가 상대방 분석기 마킹판에 바로 세팅돼요!',
+      tip: '💡 내가 고른 행운 조합이나 AI 추천 번호를 지인에게 티켓처럼 간편하게 공유해 보세요!',
       accent: 'from-sky-400 via-blue-500 to-indigo-500',
-      badge: '번호 즉시 공유',
+      badge: '번호 티켓 공유',
     },
     chat: {
-      title: '🤖 AI 럭키봇 바로 체험 QR',
-      subtitle: 'QR을 찍고 들어오면 AI 럭키봇 채팅창이 자동으로 열리며 인사해요!',
-      tip: '💡 발표 중 학우들이 각자 휴대폰으로 꿈 해몽이나 번호 팩폭을 직접 체험할 수 있어요!',
+      title: '🤖 AI 럭키봇 바로 연결',
+      subtitle: 'QR을 스캔해 접속하면 AI 행운 친구 럭키봇 채팅창이 자동으로 열려요!',
+      tip: '💡 꿈 해몽 번호 추천부터 내가 고른 번호 통계 진단까지 모바일에서 바로 대화해 보세요!',
       accent: 'from-emerald-400 via-teal-500 to-cyan-500',
-      badge: 'AI 챗봇 체험',
+      badge: 'AI 챗봇',
     },
   }[mode];
 
@@ -127,7 +127,7 @@ export const QrShareModal: React.FC<QrShareModalProps> = ({
     >
       <div
         className={`relative w-full overflow-hidden rounded-[32px] border-2 border-amber-200/80 bg-[#FFFDF7] shadow-2xl transition-all duration-300 ${
-          isProjectorMode ? 'max-w-2xl' : 'max-w-lg'
+          isLargeView ? 'max-w-2xl' : 'max-w-lg'
         }`}
         onClick={(e) => e.stopPropagation()}
       >
@@ -141,24 +141,24 @@ export const QrShareModal: React.FC<QrShareModalProps> = ({
             </div>
             <div>
               <div className="flex items-center gap-2">
-                <h3 className="text-base font-black tracking-tight">발표용 인터랙티브 QR</h3>
+                <h3 className="text-base font-black tracking-tight">QR 코드 공유</h3>
                 <span className="rounded-full bg-white/25 px-2 py-0.5 text-[10px] font-extrabold">
                   {modeMeta.badge}
                 </span>
               </div>
               <p className="text-xs font-medium text-white/90">
-                휴대폰 카메라로 스캔하면 액션이 바로 실행돼요!
+                스마트폰 카메라로 스캔하면 바로 연결돼요!
               </p>
             </div>
           </div>
 
           <div className="flex items-center gap-1.5">
             <button
-              onClick={() => setIsProjectorMode((v) => !v)}
-              title={isProjectorMode ? '기본 크기로 보기' : '프로젝터 크게 보기'}
+              onClick={() => setIsLargeView((v) => !v)}
+              title={isLargeView ? '기본 크기로 보기' : 'QR 크게 보기'}
               className="flex items-center gap-1 rounded-xl bg-white/20 px-2.5 py-1.5 text-xs font-extrabold text-white transition hover:bg-white/30"
             >
-              {isProjectorMode ? (
+              {isLargeView ? (
                 <>
                   <Minimize2 className="h-3.5 w-3.5" />
                   <span className="hidden sm:inline">기본 크기</span>
@@ -191,7 +191,7 @@ export const QrShareModal: React.FC<QrShareModalProps> = ({
             }`}
           >
             <Sparkles className="h-3.5 w-3.5 text-orange-500 shrink-0" />
-            <span>현장 즉석추첨</span>
+            <span>즉석 행운추첨</span>
           </button>
           <button
             onClick={() => setMode('ticket')}
@@ -213,7 +213,7 @@ export const QrShareModal: React.FC<QrShareModalProps> = ({
             }`}
           >
             <Bot className="h-3.5 w-3.5 text-emerald-600 shrink-0" />
-            <span>럭키봇 체험</span>
+            <span>럭키봇 연결</span>
           </button>
         </div>
 
@@ -254,11 +254,11 @@ export const QrShareModal: React.FC<QrShareModalProps> = ({
               </div>
             )}
 
-            {/* 고대비 SVG QR 코드 (프로젝터에서도 선명하게 스캔) */}
+            {/* 고대비 SVG QR 코드 */}
             <div className="rounded-2xl bg-white p-3 ring-1 ring-slate-100">
               <QRCodeSVG
                 value={qrUrl}
-                size={isProjectorMode ? 300 : 210}
+                size={isLargeView ? 300 : 210}
                 level="M"
                 bgColor="#FFFFFF"
                 fgColor="#0F172A"
@@ -266,21 +266,21 @@ export const QrShareModal: React.FC<QrShareModalProps> = ({
             </div>
 
             <div className="mt-3 text-xs font-extrabold text-slate-700">
-              📷 휴대폰 기본 카메라로 QR을 비춰주세요!
+              📷 스마트폰 기본 카메라로 QR을 비춰주세요!
             </div>
             <div className="mt-1 max-w-[260px] truncate text-[11px] font-medium text-slate-400">
               {qrUrl}
             </div>
           </div>
 
-          {/* localhost 경고 안내 (배포 주소에서 사용 권장) */}
+          {/* localhost 경고 안내 */}
           {isLocalhost && (
             <div className="rounded-2xl border border-rose-200 bg-rose-50 px-3.5 py-2 text-[11px] font-bold text-rose-700">
-              ⚠️ 현재 로컬 주소(localhost)예요! 학우들이 휴대폰으로 찍으려면 Vercel 배포 URL에서 QR을 열어주세요.
+              ⚠️ 현재 로컬 주소(localhost)예요! 다른 기기에서 스캔하려면 배포된 웹 주소에서 QR을 열어주세요.
             </div>
           )}
 
-          {/* 발표 멘트 꿀팁 */}
+          {/* 활용 안내 카드 */}
           <div className="rounded-2xl border border-amber-200/70 bg-amber-50/90 px-4 py-2.5 text-xs font-bold text-amber-900 text-left leading-relaxed">
             {modeMeta.tip}
           </div>
@@ -315,7 +315,7 @@ export const QrShareModal: React.FC<QrShareModalProps> = ({
               className={`flex items-center gap-1.5 rounded-2xl bg-gradient-to-r ${modeMeta.accent} px-4 py-2.5 text-xs font-black text-white shadow-sm transition hover:brightness-105 active:scale-95`}
             >
               <Play className="h-3.5 w-3.5 fill-current" />
-              <span>학우 화면 미리 체험하기</span>
+              <span>스캔 화면 미리보기</span>
             </button>
           </div>
         </div>
