@@ -20,6 +20,8 @@ interface LottoChatbotProps {
     historyData: LottoDrawRecord[];
     selectedNumbers: number[];
     onApplyNumbers: (numbers: number[]) => void;
+    // QR 스캔(?action=chat) 등으로 챗봇을 자동으로 열기 위한 트리거 값
+    autoOpenTrigger?: number;
 }
 
 interface ChatMessage {
@@ -184,6 +186,7 @@ export const LottoChatbot: React.FC<LottoChatbotProps> = ({
     historyData,
     selectedNumbers,
     onApplyNumbers,
+    autoOpenTrigger = 0,
 }) => {
     const [isOpen, setIsOpen] = useState(false);
     // 선택적 개인 API 키 오버라이드 (기본적으로는 서버 프록시 /api/chat 자동 사용)
@@ -209,6 +212,24 @@ export const LottoChatbot: React.FC<LottoChatbotProps> = ({
     useEffect(() => {
         messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
     }, [messages, isOpen]);
+
+    // QR 스캔(?action=chat)으로 진입 시 챗봇 자동 오픈 및 환영 메시지 추가
+    useEffect(() => {
+        if (autoOpenTrigger > 0) {
+            setIsOpen(true);
+            setMessages((prev) => {
+                if (prev.some((m) => m.id === 'qr-welcome')) return prev;
+                return [
+                    ...prev,
+                    {
+                        id: 'qr-welcome',
+                        role: 'model',
+                        text: '📱 **QR 찍고 놀러 와주셨군요! 환영해요!** 🎉🍀\n\n아래 추천 질문 버튼을 톡 눌러보거나, 간밤에 꾼 꿈·궁금한 번호를 편하게 물어보시면 제가 바로 행운 번호를 뽑아드릴게요!',
+                    },
+                ];
+            });
+        }
+    }, [autoOpenTrigger]);
 
     // 로또 볼 색상 반환 (45개 번호를 9개씩 5구간 균등 분할)
     const getBallColor = (num: number) => {

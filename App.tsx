@@ -24,8 +24,11 @@ import {
   Loader2,
   Clover,
   ArrowUpDown,
+  QrCode,
+  X,
 } from 'lucide-react';
 import { LottoChatbot, LottoDrawRecord } from './src/components/LottoChatbot';
+import { QrShareModal, QrMode } from './src/components/QrShareModal';
 
 /**
  * 로또 회차 데이터 타입 정의
@@ -653,11 +656,125 @@ export default function App() {
   // 통계 탭 정렬 기준 상태 ('num' | 'desc' | 'asc')
   const [statsSortBy, setStatsSortBy] = useState<'num' | 'desc' | 'asc'>('num');
 
+  // 발표용 QR 모달 및 QR 스캔 인터랙션 상태
+  const [qrModalOpen, setQrModalOpen] = useState(false);
+  const [qrModalMode, setQrModalMode] = useState<QrMode>('lucky');
+  const [qrTicketNumbers, setQrTicketNumbers] = useState<number[]>([7, 12, 19, 28, 34, 41]);
+  const [chatAutoOpenTrigger, setChatAutoOpenTrigger] = useState(0);
+  const [receivedTicketBanner, setReceivedTicketBanner] = useState<number[] | null>(null);
+  const [luckyDrawModal, setLuckyDrawModal] = useState<{
+    isOpen: boolean;
+    isSpinning: boolean;
+    numbers: number[];
+  }>({
+    isOpen: false,
+    isSpinning: false,
+    numbers: [],
+  });
+
   // 복사/적용 안내 토스트 타이머
   const showToast = (msg: string) => {
     setCopiedToast(msg);
     setTimeout(() => setCopiedToast(''), 2600);
   };
+
+  // 발표용 QR 모달 열기 헬퍼
+  const openQrModal = (mode: QrMode, numbers?: number[]) => {
+    setQrModalMode(mode);
+    const targetNums =
+      numbers && numbers.length === 6
+        ? numbers
+        : selectedNumbers.length === 6
+        ? selectedNumbers
+        : [7, 12, 19, 28, 34, 41];
+    setQrTicketNumbers([...targetNums].sort((a, b) => a - b));
+    setQrModalOpen(true);
+  };
+
+  // QR 스캔(?action=lucky) 시 실행되는 즉석 행운 추첨 연출 함수
+  const startLuckyDrawExperience = () => {
+    const pickRandom6 = () => {
+      const pool = Array.from({ length: 45 }, (_, i) => i + 1);
+      return pool
+        .sort(() => Math.random() - 0.5)
+        .slice(0, 6)
+        .sort((a, b) => a - b);
+    };
+
+    setLuckyDrawModal({
+      isOpen: true,
+      isSpinning: true,
+      numbers: pickRandom6(),
+    });
+
+    const spinTimer = window.setInterval(() => {
+      setLuckyDrawModal((prev) =>
+        prev.isOpen ? { ...prev, numbers: pickRandom6() } : prev
+      );
+    }, 90);
+
+    window.setTimeout(() => {
+      window.clearInterval(spinTimer);
+      // 현장 미니게임의 재미를 위해 밸런스/랜덤 조합을 자연스럽게 혼합 추첨
+      const finalNumbers =
+        Math.random() < 0.55
+          ? generateLottoSet('balanced', historyData)
+          : pickRandom6();
+      setLuckyDrawModal({
+        isOpen: true,
+        isSpinning: false,
+        numbers: finalNumbers,
+      });
+    }, 1550);
+  };
+
+  // QR 모달 내 "학우 화면 미리 체험하기" 액션 핸들러
+  const handlePreviewQrAction = (mode: QrMode, numbers: number[]) => {
+    if (mode === 'lucky') {
+      startLuckyDrawExperience();
+    } else if (mode === 'chat') {
+      setChatAutoOpenTrigger((c) => c + 1);
+    } else {
+      const sorted = [...numbers].sort((a, b) => a - b);
+      setSelectedNumbers(sorted);
+      setActiveTab('manual');
+      setReceivedTicketBanner(sorted);
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+      showToast('🎟️ QR 티켓으로 공유받은 행운 번호가 도착했어요!');
+    }
+  };
+
+  // URL 쿼리 파라미터(?action=lucky, ?action=chat, ?nums=...) 감지 및 액션 자동 실행
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    const action = params.get('action');
+    const numsRaw = params.get('nums');
+
+    if (action === 'lucky') {
+      startLuckyDrawExperience();
+      window.history.replaceState({}, '', window.location.pathname);
+    } else if (action === 'chat') {
+      setChatAutoOpenTrigger((c) => c + 1);
+      window.history.replaceState({}, '', window.location.pathname);
+    } else if (numsRaw) {
+      const parsed = Array.from(
+        new Set(
+          numsRaw
+            .split(',')
+            .map((v) => parseInt(v.trim(), 10))
+            .filter((n) => !isNaN(n) && n >= 1 && n <= 45)
+        )
+      ).sort((a, b) => a - b);
+
+      if (parsed.length === 6) {
+        setSelectedNumbers(parsed);
+        setActiveTab('manual');
+        setReceivedTicketBanner(parsed);
+        showToast('🎟️ QR 티켓으로 공유받은 행운 번호 6개가 적용됐어요!');
+      }
+      window.history.replaceState({}, '', window.location.pathname);
+    }
+  }, []);
 
   // 동행복권 최신 회차 데이터 자동 동기화 함수
   const syncLatestLottoData = async (currentList: LottoHistoryItem[], force = false) => {
@@ -792,6 +909,16 @@ export default function App() {
 
   // 분석 결과 실시간 산출
   const analysisReport = useMemo(() => calculateLottoAnalysis(selectedNumbers), [selectedNumbers]);
+
+  // QR 공유 티켓 및 즉석 추첨 팝업 분석 결과
+  const qrTicketAnalysis = useMemo(() => calculateLottoAnalysis(qrTicketNumbers), [qrTicketNumbers]);
+  const luckyDrawAnalysis = useMemo(
+    () =>
+      !luckyDrawModal.isSpinning && luckyDrawModal.numbers.length === 6
+        ? calculateLottoAnalysis(luckyDrawModal.numbers)
+        : null,
+    [luckyDrawModal]
+  );
 
   // 역대 회차 매칭 결과 실시간 산출
   const historyMatchReport = useMemo(
@@ -958,32 +1085,43 @@ export default function App() {
               </div>
             </div>
 
-            {/* 동행복권 최신 회차 연동 상태 배지 */}
-            <div className="flex items-center gap-1.5 bg-emerald-50 border border-emerald-200/80 rounded-full px-3 py-1.5 text-xs">
-              {isSyncing ? (
-                <div className="flex items-center gap-1.5 text-amber-700 font-bold">
-                  <Loader2 className="w-3.5 h-3.5 text-amber-500 animate-spin" />
-                  <span>동기화 ({syncProgress.current}/{syncProgress.total})</span>
-                </div>
-              ) : (
-                <>
-                  <span className="relative flex h-2 w-2">
-                    <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75" />
-                    <span className="relative inline-flex rounded-full h-2 w-2 bg-emerald-500" />
-                  </span>
-                  <span className="text-emerald-800 font-bold" title={syncStatus}>
-                    최신 <span className="font-num">{historyData[0]?.round || 1140}</span>회
-                  </span>
-                  <button
-                    onClick={() => syncLatestLottoData(historyData, true)}
-                    disabled={isSyncing}
-                    title="최신 회차 새로고침"
-                    className="p-0.5 hover:bg-emerald-100 rounded-full text-emerald-600 transition"
-                  >
-                    <RotateCcw className="w-3 h-3" />
-                  </button>
-                </>
-              )}
+            {/* 동행복권 최신 회차 연동 상태 배지 & 발표용 QR 버튼 */}
+            <div className="flex items-center gap-2">
+              <div className="flex items-center gap-1.5 bg-emerald-50 border border-emerald-200/80 rounded-full px-3 py-1.5 text-xs">
+                {isSyncing ? (
+                  <div className="flex items-center gap-1.5 text-amber-700 font-bold">
+                    <Loader2 className="w-3.5 h-3.5 text-amber-500 animate-spin" />
+                    <span>동기화 ({syncProgress.current}/{syncProgress.total})</span>
+                  </div>
+                ) : (
+                  <>
+                    <span className="relative flex h-2 w-2">
+                      <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75" />
+                      <span className="relative inline-flex rounded-full h-2 w-2 bg-emerald-500" />
+                    </span>
+                    <span className="text-emerald-800 font-bold" title={syncStatus}>
+                      최신 <span className="font-num">{historyData[0]?.round || 1140}</span>회
+                    </span>
+                    <button
+                      onClick={() => syncLatestLottoData(historyData, true)}
+                      disabled={isSyncing}
+                      title="최신 회차 새로고침"
+                      className="p-0.5 hover:bg-emerald-100 rounded-full text-emerald-600 transition"
+                    >
+                      <RotateCcw className="w-3 h-3" />
+                    </button>
+                  </>
+                )}
+              </div>
+
+              <button
+                onClick={() => openQrModal('lucky')}
+                className="flex items-center gap-1.5 rounded-full bg-gradient-to-r from-amber-400 via-orange-400 to-rose-400 px-3.5 py-1.5 text-xs font-black text-white shadow-sm shadow-orange-200 transition hover:brightness-105 active:scale-95"
+                title="수업 발표용 QR 코드 띄우기"
+              >
+                <QrCode className="w-3.5 h-3.5" />
+                <span>발표용 QR</span>
+              </button>
             </div>
           </div>
 
@@ -1059,6 +1197,31 @@ export default function App() {
            ======================================================== */}
         {activeTab === 'manual' && (
           <div className="space-y-6">
+            {/* QR 티켓으로 공유받아 접속했을 때 표시되는 축하 배너 */}
+            {receivedTicketBanner && (
+              <div className="bg-gradient-to-r from-sky-50 via-indigo-50 to-amber-50 border-2 border-sky-200 rounded-3xl p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-sm">
+                <div className="flex items-center gap-3">
+                  <span className="w-11 h-11 rounded-2xl bg-white shadow-sm flex items-center justify-center text-2xl shrink-0">
+                    🎟️
+                  </span>
+                  <div>
+                    <div className="text-sm sm:text-base font-black text-slate-900">
+                      QR 티켓으로 공유받은 행운 번호가 도착했어요!
+                    </div>
+                    <p className="text-xs text-slate-600 font-medium mt-0.5">
+                      아래 마킹판에 6개 번호가 자동 세팅되었어요. 점수랑 역대 당첨 시뮬레이션을 확인해 보세요!
+                    </p>
+                  </div>
+                </div>
+                <button
+                  onClick={() => setReceivedTicketBanner(null)}
+                  className="self-end sm:self-center rounded-xl bg-white/90 hover:bg-white border border-sky-200 px-3 py-1.5 text-xs font-extrabold text-slate-600 transition"
+                >
+                  확인했어요 ✓
+                </button>
+              </div>
+            )}
+
             {/* 상단 선택 번호 티켓 & 빠른 액션 바 */}
             <div className="bg-white border border-amber-100 rounded-3xl p-5 sm:p-6 shadow-[0_10px_30px_rgba(245,158,11,0.07)]">
               <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
@@ -1097,13 +1260,22 @@ export default function App() {
                     <span>비우기</span>
                   </button>
                   {selectedNumbers.length === 6 && (
-                    <button
-                      onClick={() => copyToClipboard(selectedNumbers, '내 번호')}
-                      className="flex items-center gap-1.5 px-4 py-2 bg-gradient-to-r from-amber-400 to-orange-400 hover:brightness-105 text-white text-xs font-black rounded-2xl shadow-sm transition active:scale-95"
-                    >
-                      <Copy className="w-3.5 h-3.5" />
-                      <span>번호 복사</span>
-                    </button>
+                    <>
+                      <button
+                        onClick={() => copyToClipboard(selectedNumbers, '내 번호')}
+                        className="flex items-center gap-1.5 px-4 py-2 bg-gradient-to-r from-amber-400 to-orange-400 hover:brightness-105 text-white text-xs font-black rounded-2xl shadow-sm transition active:scale-95"
+                      >
+                        <Copy className="w-3.5 h-3.5" />
+                        <span>번호 복사</span>
+                      </button>
+                      <button
+                        onClick={() => openQrModal('ticket', selectedNumbers)}
+                        className="flex items-center gap-1.5 px-4 py-2 bg-gradient-to-r from-sky-500 to-indigo-500 hover:brightness-105 text-white text-xs font-black rounded-2xl shadow-sm transition active:scale-95"
+                      >
+                        <QrCode className="w-3.5 h-3.5" />
+                        <span>QR 티켓</span>
+                      </button>
+                    </>
                   )}
                 </div>
               </div>
@@ -1729,6 +1901,14 @@ export default function App() {
                     {/* 액션 버튼 */}
                     <div className="flex items-center gap-2 self-end lg:self-center">
                       <button
+                        onClick={() => openQrModal('ticket', game)}
+                        className="px-3 py-2 bg-sky-50 hover:bg-sky-100 text-sky-700 text-xs font-extrabold rounded-xl border border-sky-200 flex items-center gap-1 transition"
+                        title="이 게임 번호를 QR 티켓으로 공유"
+                      >
+                        <QrCode className="w-3.5 h-3.5" />
+                        <span>QR</span>
+                      </button>
+                      <button
                         onClick={() => copyToClipboard(game, `게임 ${String.fromCharCode(65 + index)}`)}
                         className="px-3.5 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-extrabold rounded-xl flex items-center gap-1.5 transition"
                       >
@@ -2141,11 +2321,164 @@ export default function App() {
         </div>
       </footer>
 
+      {/* 발표용 인터랙티브 QR 공유 모달 */}
+      <QrShareModal
+        isOpen={qrModalOpen}
+        onClose={() => setQrModalOpen(false)}
+        initialMode={qrModalMode}
+        ticketNumbers={qrTicketNumbers}
+        ticketScore={qrTicketAnalysis?.totalScore}
+        ticketGrade={qrTicketAnalysis?.grade}
+        ticketGradeEmoji={qrTicketAnalysis?.gradeEmoji}
+        onPreviewAction={handlePreviewQrAction}
+        onToast={showToast}
+      />
+
+      {/* QR 스캔(?action=lucky) 현장 즉석 행운 추첨 팝업 */}
+      {luckyDrawModal.isOpen && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/65 backdrop-blur-sm p-4"
+          onClick={() =>
+            !luckyDrawModal.isSpinning &&
+            setLuckyDrawModal((prev) => ({ ...prev, isOpen: false }))
+          }
+        >
+          <div
+            className="relative w-full max-w-md overflow-hidden rounded-[32px] border-2 border-amber-200 bg-[#FFFDF7] shadow-2xl"
+            onClick={(e) => e.stopPropagation()}
+          >
+            {/* 상단 컬러 배너 */}
+            <div className="bg-gradient-to-r from-amber-400 via-orange-400 to-rose-400 px-5 py-4 text-white flex items-center justify-between">
+              <div className="flex items-center gap-2">
+                <span className="text-xl">🎰</span>
+                <div>
+                  <h3 className="text-base font-black">오늘의 나만의 행운 번호!</h3>
+                  <p className="text-[11px] font-medium text-amber-50">
+                    수업 발표 현장 미니게임 · QR 즉석 추첨
+                  </p>
+                </div>
+              </div>
+              {!luckyDrawModal.isSpinning && (
+                <button
+                  onClick={() =>
+                    setLuckyDrawModal((prev) => ({ ...prev, isOpen: false }))
+                  }
+                  className="rounded-xl p-1.5 text-white/85 hover:bg-white/25"
+                >
+                  <X className="w-5 h-5" />
+                </button>
+              )}
+            </div>
+
+            <div className="p-6 text-center space-y-5">
+              {luckyDrawModal.isSpinning ? (
+                <div className="space-y-2">
+                  <div className="inline-flex items-center gap-1.5 rounded-full bg-amber-100 px-3 py-1 text-xs font-extrabold text-amber-800 animate-pulse">
+                    <Sparkles className="w-3.5 h-3.5 animate-spin text-orange-500" />
+                    <span>두근두근! 행운볼을 굴리는 중...</span>
+                  </div>
+                  <p className="text-xs text-slate-500 font-medium">
+                    과연 몇 점짜리 조합이 나올까요?
+                  </p>
+                </div>
+              ) : (
+                <div className="space-y-1.5">
+                  <div className="text-3xl">
+                    {luckyDrawAnalysis && luckyDrawAnalysis.totalScore >= 90
+                      ? '🎉👑🎉'
+                      : luckyDrawAnalysis && luckyDrawAnalysis.totalScore >= 80
+                      ? '🌟🍀✨'
+                      : '🎲🍀😊'}
+                  </div>
+                  <h4 className="text-xl font-black text-slate-900">
+                    {luckyDrawAnalysis && luckyDrawAnalysis.totalScore >= 90
+                      ? '대박! S등급 황금 조합 당첨!'
+                      : luckyDrawAnalysis && luckyDrawAnalysis.totalScore >= 80
+                      ? '오! 아주 탄탄한 A등급 조합!'
+                      : '나만의 행운 번호가 뽑혔어요!'}
+                  </h4>
+                  {luckyDrawAnalysis && luckyDrawAnalysis.totalScore >= 90 && (
+                    <p className="text-xs font-extrabold text-emerald-600">
+                      🙋‍♂️ 지금 바로 발표자님께 손을 번쩍 들어보세요!
+                    </p>
+                  )}
+                </div>
+              )}
+
+              {/* 추첨된 6개 볼 */}
+              <div className="flex items-center justify-center gap-2 py-3 px-2 rounded-3xl bg-white border-2 border-dashed border-amber-200 shadow-inner">
+                {luckyDrawModal.numbers.map((num, idx) => (
+                  <div
+                    key={`${idx}-${num}`}
+                    className={luckyDrawModal.isSpinning ? 'animate-bounce' : ''}
+                    style={{ animationDelay: `${idx * 60}ms` }}
+                  >
+                    <LottoBall number={num} size="md" />
+                  </div>
+                ))}
+              </div>
+
+              {/* 추첨 완료 후 점수 & 등급 결과 카드 */}
+              {luckyDrawAnalysis && (
+                <div className="rounded-2xl bg-slate-50 border border-slate-100 p-4 flex items-center justify-between gap-3">
+                  <div className="text-left">
+                    <div className="text-[11px] font-bold text-slate-400">통계 적합도 점수</div>
+                    <div className="flex items-baseline gap-1.5 mt-0.5">
+                      <span className="font-num text-3xl font-black text-slate-900">
+                        {luckyDrawAnalysis.totalScore}
+                      </span>
+                      <span className="text-xs font-bold text-slate-400">/ 100점</span>
+                    </div>
+                  </div>
+                  <div className="text-right space-y-1">
+                    <span
+                      className={`inline-block px-3 py-1 rounded-full text-xs font-black border ${luckyDrawAnalysis.gradeColor}`}
+                    >
+                      {luckyDrawAnalysis.gradeEmoji} {luckyDrawAnalysis.grade}등급
+                    </span>
+                    <div className="text-[11px] font-bold text-slate-500">
+                      총합 {luckyDrawAnalysis.sum} · 홀짝 {luckyDrawAnalysis.oddEvenText}
+                    </div>
+                  </div>
+                </div>
+              )}
+
+              {/* 하단 액션 버튼 */}
+              {!luckyDrawModal.isSpinning && (
+                <div className="flex flex-col sm:flex-row gap-2 pt-1">
+                  <button
+                    onClick={startLuckyDrawExperience}
+                    className="flex-1 flex items-center justify-center gap-1.5 rounded-2xl border border-amber-200 bg-amber-50 hover:bg-amber-100 py-3 text-xs font-extrabold text-amber-900 transition active:scale-95"
+                  >
+                    <Shuffle className="w-4 h-4" />
+                    <span>한 번 더 뽑기!</span>
+                  </button>
+                  <button
+                    onClick={() => {
+                      const picked = [...luckyDrawModal.numbers].sort((a, b) => a - b);
+                      setSelectedNumbers(picked);
+                      setActiveTab('manual');
+                      setLuckyDrawModal((prev) => ({ ...prev, isOpen: false }));
+                      showToast('🎯 추첨된 행운 번호가 내 분석기에 적용됐어요!');
+                    }}
+                    className="flex-1 flex items-center justify-center gap-1.5 rounded-2xl bg-gradient-to-r from-amber-400 via-orange-400 to-rose-400 py-3 text-xs font-black text-white shadow-md transition hover:brightness-105 active:scale-95"
+                  >
+                    <span>분석기에서 자세히 보기</span>
+                    <ArrowRight className="w-4 h-4" />
+                  </button>
+                </div>
+              )}
+            </div>
+          </div>
+        </div>
+      )}
+
       {/* AI 행운 친구 럭키봇 챗봇 위젯 */}
       <LottoChatbot
         historyData={chatbotHistoryData}
         selectedNumbers={selectedNumbers}
         onApplyNumbers={handleApplyChatbotNumbers}
+        autoOpenTrigger={chatAutoOpenTrigger}
       />
     </div>
   );
