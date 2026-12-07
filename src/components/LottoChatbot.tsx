@@ -268,10 +268,20 @@ export const LottoChatbot: React.FC<LottoChatbotProps> = ({
             .map((item) => `${item.num}번(${item.count}회)`)
             .join(', ');
         const latest = historyData[0];
+        const oldest = historyData[historyData.length - 1];
+        const recent5Lines = historyData
+            .slice(0, 5)
+            .map(
+                (draw) =>
+                    `  · 제 ${draw.drwNo}회 (${draw.drwNoDate || '날짜 미상'}): [${draw.numbers.join(', ')}] + 보너스 ${draw.bonus}번`
+            )
+            .join('\n');
 
         return `
-- 분석 중인 총 데이터 회차 수: ${historyData.length}개 회차
-- 가장 최근 데이터 회차(${latest.drwNo}회): [${latest.numbers.join(', ')}] + 보너스 ${latest.bonus}번
+- 분석 중인 총 데이터 회차 수: ${historyData.length}개 회차 (${oldest.drwNo}회 ~ ${latest.drwNo}회)
+- 가장 최근 데이터 회차(${latest.drwNo}회, ${latest.drwNoDate || '날짜 미상'}): [${latest.numbers.join(', ')}] + 보너스 ${latest.bonus}번
+- 최근 5개 회차 당첨 번호 목록:
+${recent5Lines}
 - 최다 출현 번호 TOP 5 (핫 넘버): ${hot5}
 - 최저 출현 번호 TOP 5 (콜드 넘버): ${cold5}
 - 사용자가 현재 분석기 마킹판에 선택한 번호: ${
@@ -279,6 +289,53 @@ export const LottoChatbot: React.FC<LottoChatbotProps> = ({
                 ? `[${[...selectedNumbers].sort((a, b) => a - b).join(', ')}] (${selectedNumbers.length}개 선택됨)`
                 : '아직 선택 안 함'
         }
+    `.trim();
+    };
+
+    // 사용자 질문 텍스트에서 특정 회차 번호(예: "1회", "1000회", "1,250회차", "첫 회", "첫번째") 추출
+    const extractMentionedRounds = (query: string): number[] => {
+        const rounds = new Set<number>();
+
+        // 1) "숫자 + 회(차)" 패턴 추출 (천 단위 콤마 포함 대응)
+        const roundRegex = /(?:^|[^\d])(\d{1,4}(?:,\d{3})?)\s*회(?:차)?/g;
+        let match: RegExpExecArray | null;
+        while ((match = roundRegex.exec(query)) !== null) {
+            const parsed = parseInt(match[1].replace(/,/g, ''), 10);
+            if (!isNaN(parsed) && parsed >= 1) {
+                rounds.add(parsed);
+            }
+        }
+
+        // 2) "첫 회", "첫번째", "첫 번째", "1번째", "최초 회차" 등 1회차를 가리키는 표현 처리
+        if (/(?:첫\s*회|첫\s*번\s*째|1\s*번\s*째|최초\s*회|가장\s*처음|맨\s*처음)/i.test(query)) {
+            rounds.add(1);
+        }
+
+        return Array.from(rounds).slice(0, 10);
+    };
+
+    // 추출된 회차 번호의 실제 당첨 데이터를 historyData에서 조회해 프롬프트 컨텍스트 문자열 생성
+    const buildQueriedRoundsContext = (query: string): string => {
+        const mentionedRounds = extractMentionedRounds(query);
+        if (mentionedRounds.length === 0 || historyData.length === 0) {
+            return '';
+        }
+
+        const latestRound = historyData[0]?.drwNo;
+        const oldestRound = historyData[historyData.length - 1]?.drwNo;
+
+        const lines = mentionedRounds.map((roundNo) => {
+            const found = historyData.find((d) => d.drwNo === roundNo);
+            if (found) {
+                return `- 제 ${found.drwNo}회 (${found.drwNoDate || '추첨일 정보 없음'}): 당첨번호 [${found.numbers.join(', ')}] + 보너스 ${found.bonus}번`;
+            }
+            return `- 제 ${roundNo}회: 현재 보유 데이터(${oldestRound}회~${latestRound}회)에 없는 회차입니다.`;
+        });
+
+        return `
+[조회된 특정 회차 데이터]
+${lines.join('\n')}
+※ 위 [조회된 특정 회차 데이터]와 최근 5개 회차 목록은 동행복권 공식 실제 기록입니다. 사용자가 해당 회차의 당첨 번호나 추첨일을 물어보면 반드시 위 숫자와 날짜를 정확히 그대로 답변하고, 없는 회차는 아직 추첨 전이거나 데이터가 없다고 안내하세요.
     `.trim();
     };
 
@@ -347,6 +404,8 @@ export const LottoChatbot: React.FC<LottoChatbotProps> = ({
             { id: botMsgId, role: 'model', text: '' },
         ]);
 
+        const queriedRoundsContext = buildQueriedRoundsContext(userText);
+
         const systemInstruction = `
 당신은 로또 6/45 통계 분석 웹사이트의 밝고 귀여운 마스코트 챗봇 '럭키봇(LuckyBot)'입니다.
 
@@ -358,7 +417,7 @@ export const LottoChatbot: React.FC<LottoChatbotProps> = ({
 
 [답변 범위 및 주제 제한 규칙 (매우 중요 — 반드시 준수)]
 1. 허용되는 주제:
-   - 로또 6/45 번호 추천, 역대 당첨 통계/패턴 분석, 사용자가 선택한 번호 평가/진단, 웹사이트 기능 안내
+   - 로또 6/45 번호 추천, 역대 당첨 통계/패턴 분석, 특정 회차·최근 회차 당첨 번호 조회, 사용자가 선택한 번호 평가/진단, 웹사이트 기능 안내
    - 꿈 해몽, 오늘의 기분·사연·일상 키워드를 바탕으로 행운 번호를 뽑아달라는 요청 (예: "라면 먹는 꿈 꿨는데 번호 뽑아줘", "오늘 기분 좋은데 행운 번호 추천해줘")
    - 가벼운 인사, 자기소개, 감사 인사
 2. 거절해야 하는 무관한 주제:
@@ -371,12 +430,13 @@ export const LottoChatbot: React.FC<LottoChatbotProps> = ({
 
 [실시간 웹페이지 통계 데이터]
 ${buildStatsSummary()}
+${queriedRoundsContext ? `\n${queriedRoundsContext}` : ''}
 
 [번호 추천 규칙 (매우 중요)]
 - 사용자가 번호 추천, 예측, 꿈 해몽 번호 등을 요청할 때는 반드시 1~45 사이의 중복 없는 숫자 6개를 추천하고, 답변의 맨 마지막 줄에 정확히 아래 형식으로 태그를 출력하세요.
 [[LOTTO: 숫자1, 숫자2, 숫자3, 숫자4, 숫자5, 숫자6]]
 - 예시: [[LOTTO: 4, 11, 19, 27, 35, 43]]
-- 번호 추천이 아닌 단순 질문, 수다, 거절 답변일 때는 이 태그를 붙이지 마세요.
+- 단순 역대 당첨 번호 조회, 질문, 수다, 거절 답변일 때는 이 태그를 붙이지 마세요.
     `.trim();
 
         // 이전 대화 내역 구성 (welcome 메시지 제외)
