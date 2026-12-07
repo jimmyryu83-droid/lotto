@@ -1,29 +1,29 @@
-import React, { useState, useMemo, useEffect, useRef } from 'react';
-import { 
-  Sparkles, 
-  BarChart3, 
-  History, 
-  Dices, 
-  CheckCircle2, 
-  RotateCcw, 
-  Copy, 
-  ArrowRight, 
-  ShieldAlert, 
-  Flame, 
-  Snowflake, 
-  Scale, 
-  Cpu, 
-  Search, 
-  TrendingUp, 
-  Info, 
-  Check, 
-  Sliders, 
+import React, { useState, useMemo, useEffect } from 'react';
+import {
+  Sparkles,
+  BarChart3,
+  History,
+  CheckCircle2,
+  RotateCcw,
+  Copy,
+  ArrowRight,
+  ShieldAlert,
+  Flame,
+  Snowflake,
+  Scale,
+  Cpu,
+  Search,
+  TrendingUp,
+  Info,
+  Check,
+  Sliders,
   Trophy,
   Filter,
   Layers,
-  ChevronRight,
   Shuffle,
-  Loader2
+  Loader2,
+  Clover,
+  ArrowUpDown,
 } from 'lucide-react';
 import { LottoChatbot, LottoDrawRecord } from './src/components/LottoChatbot';
 
@@ -53,7 +53,7 @@ export function calculateLatestRound(targetDate = new Date()): number {
 }
 
 /**
- * 2. Vite 프록시(/api/lotto)를 통해 동행복권 특정 회차 데이터를 안전하게 가져옵니다. (CORS 에러 방지)
+ * 2. 프록시(/api/lotto)를 통해 동행복권 특정 회차 데이터를 안전하게 가져옵니다. (CORS 에러 방지)
  */
 export async function fetchLottoRoundData(drwNo: number): Promise<LottoHistoryItem | null> {
   try {
@@ -67,7 +67,7 @@ export async function fetchLottoRoundData(drwNo: number): Promise<LottoHistoryIt
         numbers: data.numbers.map(Number),
         bonus: Number(data.bonus ?? data.bnusNo),
         firstWinamnt: data.firstWinamnt,
-        firstPrzwnerCo: data.firstPrzwnerCo
+        firstPrzwnerCo: data.firstPrzwnerCo,
       };
     }
   } catch (err) {
@@ -76,9 +76,8 @@ export async function fetchLottoRoundData(drwNo: number): Promise<LottoHistoryIt
   return null;
 }
 
-
 // 역대 실제 및 공인 기준 주요 최신 45개 회차 데이터셋
-const LOTTO_HISTORY_DATA = [
+const LOTTO_HISTORY_DATA: LottoHistoryItem[] = [
   { round: 1140, date: '2024-10-05', numbers: [7, 10, 22, 29, 31, 38], bonus: 15 },
   { round: 1139, date: '2024-09-28', numbers: [5, 12, 15, 30, 37, 40], bonus: 18 },
   { round: 1138, date: '2024-09-21', numbers: [14, 16, 19, 20, 29, 34], bonus: 40 },
@@ -123,82 +122,112 @@ const LOTTO_HISTORY_DATA = [
   { round: 1099, date: '2023-12-23', numbers: [3, 20, 28, 38, 40, 43], bonus: 4 },
   { round: 1098, date: '2023-12-16', numbers: [12, 16, 21, 24, 41, 43], bonus: 15 },
   { round: 1097, date: '2023-12-09', numbers: [14, 33, 34, 35, 37, 40], bonus: 4 },
-  { round: 1096, date: '2023-12-02', numbers: [1, 12, 16, 19, 23, 43], bonus: 34 }
+  { round: 1096, date: '2023-12-02', numbers: [1, 12, 16, 19, 23, 43], bonus: 34 },
 ];
 
 // 1~45번 공의 공인 누적 출현 빈도수 (약 1,140회 기준)
-const CUMULATIVE_BALL_STATS = {
+const CUMULATIVE_BALL_STATS: Record<number, number> = {
   1: 188, 2: 173, 3: 182, 4: 179, 5: 165, 6: 180, 7: 185, 8: 169, 9: 147, 10: 178,
   11: 179, 12: 191, 13: 187, 14: 184, 15: 176, 16: 174, 17: 183, 18: 172, 19: 170, 20: 186,
   21: 177, 22: 151, 23: 163, 24: 180, 25: 160, 26: 182, 27: 193, 28: 168, 29: 159, 30: 169,
   31: 177, 32: 164, 33: 192, 34: 195, 35: 173, 36: 171, 37: 181, 38: 181, 39: 178, 40: 184,
-  41: 158, 42: 167, 43: 190, 44: 173, 45: 181
+  41: 158, 42: 167, 43: 190, 44: 173, 45: 181,
 };
 
-// 로또 공 색상 규정 헬퍼
-const getBallColorConfig = (num) => {
+// 로또 공 색상 규정 헬퍼 (밝고 생동감 있는 컬러 팔레트)
+const getBallColorConfig = (num: number) => {
   if (num <= 10) {
     return {
-      bg: 'bg-gradient-to-br from-amber-300 via-amber-500 to-amber-600',
-      text: 'text-slate-950 font-black',
-      border: 'border-amber-300/60 shadow-amber-500/25',
-      name: '1~10 (노랑)'
+      bg: 'bg-gradient-to-br from-amber-300 via-amber-400 to-amber-500',
+      text: 'text-amber-950 font-black',
+      border: 'border-amber-300',
+      softBg: 'hover:bg-amber-50 hover:border-amber-300',
+      dot: 'bg-amber-400',
+      bar: 'bg-amber-400',
+      name: '1~10 (노랑)',
     };
   } else if (num <= 20) {
     return {
-      bg: 'bg-gradient-to-br from-blue-400 via-blue-600 to-blue-700',
+      bg: 'bg-gradient-to-br from-sky-400 via-blue-500 to-blue-600',
       text: 'text-white font-black',
-      border: 'border-blue-300/60 shadow-blue-500/25',
-      name: '11~20 (파랑)'
+      border: 'border-sky-300',
+      softBg: 'hover:bg-sky-50 hover:border-sky-300',
+      dot: 'bg-sky-500',
+      bar: 'bg-sky-500',
+      name: '11~20 (파랑)',
     };
   } else if (num <= 30) {
     return {
-      bg: 'bg-gradient-to-br from-rose-400 via-rose-600 to-rose-700',
+      bg: 'bg-gradient-to-br from-rose-400 via-rose-500 to-pink-600',
       text: 'text-white font-black',
-      border: 'border-rose-300/60 shadow-rose-500/25',
-      name: '21~30 (빨강)'
+      border: 'border-rose-300',
+      softBg: 'hover:bg-rose-50 hover:border-rose-300',
+      dot: 'bg-rose-500',
+      bar: 'bg-rose-500',
+      name: '21~30 (빨강)',
     };
   } else if (num <= 40) {
     return {
-      bg: 'bg-gradient-to-br from-slate-400 via-slate-600 to-slate-700',
+      bg: 'bg-gradient-to-br from-slate-400 via-slate-500 to-slate-600',
       text: 'text-white font-black',
-      border: 'border-slate-300/60 shadow-slate-500/25',
-      name: '31~40 (회색)'
+      border: 'border-slate-300',
+      softBg: 'hover:bg-slate-100 hover:border-slate-300',
+      dot: 'bg-slate-500',
+      bar: 'bg-slate-500',
+      name: '31~40 (회색)',
     };
   } else {
     return {
-      bg: 'bg-gradient-to-br from-emerald-400 via-emerald-600 to-emerald-700',
+      bg: 'bg-gradient-to-br from-emerald-400 via-emerald-500 to-teal-600',
       text: 'text-white font-black',
-      border: 'border-emerald-300/60 shadow-emerald-500/25',
-      name: '41~45 (초록)'
+      border: 'border-emerald-300',
+      softBg: 'hover:bg-emerald-50 hover:border-emerald-300',
+      dot: 'bg-emerald-500',
+      bar: 'bg-emerald-500',
+      name: '41~45 (초록)',
     };
   }
 };
 
-const LottoBall = ({ number, size = 'md', isBonus = false, pulse = false }) => {
+// 광택이 살아있는 귀여운 3D 로또 볼 컴포넌트
+const LottoBall = ({
+  number,
+  size = 'md',
+  isBonus = false,
+  pulse = false,
+}: {
+  number: number;
+  size?: 'sm' | 'md' | 'lg' | 'xl';
+  isBonus?: boolean;
+  pulse?: boolean;
+}) => {
   const config = getBallColorConfig(number);
-  
-  const sizeClasses = {
-    sm: 'w-7 h-7 text-xs font-bold shadow-sm',
-    md: 'w-9 h-9 text-sm font-extrabold shadow-md',
-    lg: 'w-11 h-11 text-base font-black shadow-lg',
-    xl: 'w-14 h-14 text-xl font-black shadow-xl'
-  }[size] || 'w-9 h-9 text-sm font-extrabold';
+
+  const sizeClasses =
+    {
+      sm: 'w-8 h-8 text-xs font-extrabold shadow-sm',
+      md: 'w-10 h-10 text-sm font-black shadow-md',
+      lg: 'w-12 h-12 text-base font-black shadow-lg',
+      xl: 'w-14 h-14 text-xl font-black shadow-xl',
+    }[size] || 'w-10 h-10 text-sm font-black';
 
   return (
     <div className="relative inline-flex items-center justify-center select-none group">
       <div
-        className={`rounded-full flex items-center justify-center border ${config.bg} ${config.text} ${config.border} ${sizeClasses} relative overflow-hidden transition-transform duration-200 transform group-hover:scale-105 ${pulse ? 'animate-pulse' : ''}`}
+        className={`font-num rounded-full flex items-center justify-center border ${config.bg} ${config.text} ${config.border} ${sizeClasses} relative overflow-hidden transition-transform duration-200 transform group-hover:scale-110 ${
+          pulse ? 'animate-pulse' : ''
+        }`}
         style={{
-          boxShadow: 'inset -2px -2px 6px rgba(0,0,0,0.4), inset 2px 2px 5px rgba(255,255,255,0.6), 0 4px 10px rgba(0,0,0,0.3)'
+          boxShadow:
+            'inset -2px -3px 6px rgba(0,0,0,0.18), inset 2px 2px 5px rgba(255,255,255,0.65), 0 4px 10px rgba(15,23,42,0.12)',
         }}
       >
         {/* 볼 표면 광택 효과 */}
-        <div className="absolute top-1 left-1.5 w-1/3 h-1/4 bg-white/40 rounded-full blur-[0.8px] pointer-events-none" />
-        <span className="relative z-10 drop-shadow-sm tracking-tighter">{number}</span>
+        <div className="absolute top-1 left-1.5 w-1/3 h-1/4 bg-white/55 rounded-full blur-[0.6px] pointer-events-none" />
+        <span className="relative z-10 tracking-tight">{number}</span>
       </div>
       {isBonus && (
-        <span className="absolute -top-1.5 -right-1.5 bg-amber-400 text-slate-950 text-[9px] font-black px-1 rounded-full shadow border border-amber-200">
+        <span className="absolute -top-1.5 -right-1.5 bg-amber-400 text-amber-950 text-[9px] font-black px-1.5 py-0.5 rounded-full shadow-sm border border-white">
           +B
         </span>
       )}
@@ -206,58 +235,110 @@ const LottoBall = ({ number, size = 'md', isBonus = false, pulse = false }) => {
   );
 };
 
-const calculateLottoAnalysis = (numbers) => {
+// 원형 점수 게이지 SVG 컴포넌트 (한눈에 점수 파악)
+const ScoreDonutGauge = ({ score, strokeColor }: { score: number; strokeColor: string }) => {
+  const radius = 42;
+  const circumference = 2 * Math.PI * radius;
+  const offset = circumference - (Math.max(0, Math.min(100, score)) / 100) * circumference;
+
+  return (
+    <div className="relative w-28 h-28 flex items-center justify-center shrink-0">
+      <svg className="w-full h-full -rotate-90" viewBox="0 0 100 100">
+        <circle
+          cx="50"
+          cy="50"
+          r={radius}
+          fill="none"
+          stroke="#F1F5F9"
+          strokeWidth="10"
+        />
+        <circle
+          cx="50"
+          cy="50"
+          r={radius}
+          fill="none"
+          stroke={strokeColor}
+          strokeWidth="10"
+          strokeLinecap="round"
+          strokeDasharray={circumference}
+          strokeDashoffset={offset}
+          className="transition-all duration-700 ease-out"
+        />
+      </svg>
+      <div className="absolute inset-0 flex flex-col items-center justify-center">
+        <span className="font-num text-3xl font-black text-slate-900 leading-none">{score}</span>
+        <span className="text-[11px] font-bold text-slate-400 mt-0.5">/ 100점</span>
+      </div>
+    </div>
+  );
+};
+
+// 선택된 6개 번호에 대한 통계 적합도 계산
+const calculateLottoAnalysis = (numbers: number[]) => {
   if (!numbers || numbers.length !== 6) return null;
   const sorted = [...numbers].sort((a, b) => a - b);
-  
+
   // 1. 총합(Sum) 계산
   const sum = sorted.reduce((acc, curr) => acc + curr, 0);
-  // 황금 표준 120 ~ 160 구간 (전체 당첨의 약 72% 밀집)
   let sumScore = 0;
   let sumStatus = '보통';
+  let sumBadgeColor = 'bg-amber-100 text-amber-800';
   if (sum >= 120 && sum <= 160) {
     sumScore = 30;
-    sumStatus = '최적 (황금구간 120~160)';
+    sumStatus = '황금구간 딱 맞아요! ✨';
+    sumBadgeColor = 'bg-emerald-100 text-emerald-700';
   } else if ((sum >= 100 && sum < 120) || (sum > 160 && sum <= 180)) {
     sumScore = 20;
-    sumStatus = '양호 (통계 적정선)';
+    sumStatus = '적정 구간이에요 😊';
+    sumBadgeColor = 'bg-sky-100 text-sky-700';
   } else {
     sumScore = 8;
-    sumStatus = '극단치 (과도하게 낮거나 높음)';
+    sumStatus = '살짝 극단적이에요 😅';
+    sumBadgeColor = 'bg-rose-100 text-rose-700';
   }
 
   // 2. 홀짝 비율 (Odd:Even)
-  const oddCount = sorted.filter(n => n % 2 !== 0).length;
+  const oddCount = sorted.filter((n) => n % 2 !== 0).length;
   const evenCount = 6 - oddCount;
   let oddEvenScore = 0;
   let oddEvenText = `${oddCount}:${evenCount}`;
+  let oddEvenComment = '조금 쏠렸어요 😅';
   if (oddCount === 3 && evenCount === 3) {
-    oddEvenScore = 25; // 3:3이 가장 이상적 (약 33%)
+    oddEvenScore = 25;
+    oddEvenComment = '완벽한 반반 밸런스! 👍';
   } else if ((oddCount === 2 && evenCount === 4) || (oddCount === 4 && evenCount === 2)) {
-    oddEvenScore = 22; // 2:4 / 4:2 (약 48%)
+    oddEvenScore = 22;
+    oddEvenComment = '가장 잘 나오는 황금 비율! 😊';
   } else if ((oddCount === 1 && evenCount === 5) || (oddCount === 5 && evenCount === 1)) {
     oddEvenScore = 10;
+    oddEvenComment = '한쪽으로 살짝 쏠렸어요';
   } else {
-    oddEvenScore = 2; // 올 홀수 or 올 짝수 (출현률 1.2% 미만)
+    oddEvenScore = 2;
+    oddEvenComment = '올 홀/짝은 매우 희귀해요!';
   }
 
   // 3. 고저 비율 (Low:High / 저: 1~22, 고: 23~45)
-  const lowCount = sorted.filter(n => n <= 22).length;
+  const lowCount = sorted.filter((n) => n <= 22).length;
   const highCount = 6 - lowCount;
   let lowHighScore = 0;
+  let lowHighComment = '한쪽에 몰려 있어요';
   if (lowCount === 3 && highCount === 3) {
     lowHighScore = 20;
+    lowHighComment = '앞뒤 균형이 완벽해요! 👍';
   } else if ((lowCount === 2 && highCount === 4) || (lowCount === 4 && highCount === 2)) {
     lowHighScore = 17;
+    lowHighComment = '아주 안정적인 분포예요 😊';
   } else if ((lowCount === 1 && highCount === 5) || (lowCount === 5 && highCount === 1)) {
     lowHighScore = 8;
+    lowHighComment = '고저 편차가 조금 있어요';
   } else {
     lowHighScore = 3;
+    lowHighComment = '한쪽 영역에만 몰렸어요 😅';
   }
 
   // 4. 연속 번호(연번) 판별 (예: 14, 15)
   let consecutivePairs = 0;
-  let consecutiveSets = [];
+  const consecutiveSets: string[] = [];
   for (let i = 0; i < sorted.length - 1; i++) {
     if (sorted[i + 1] - sorted[i] === 1) {
       consecutivePairs++;
@@ -266,73 +347,89 @@ const calculateLottoAnalysis = (numbers) => {
   }
   let consecutiveScore = 0;
   if (consecutivePairs === 1) {
-    consecutiveScore = 15; // 1쌍 있는 패턴이 역사상 가장 빈번 (약 53%)
+    consecutiveScore = 15;
   } else if (consecutivePairs === 0) {
-    consecutiveScore = 13; // 연번 없음 (약 39%)
+    consecutiveScore = 13;
   } else if (consecutivePairs === 2) {
     consecutiveScore = 8;
   } else {
-    consecutiveScore = 3; // 3연번 이상 비정상 패턴
+    consecutiveScore = 3;
   }
 
   // 5. 끝수(끝자리) 다양성 분석
-  const lastDigits = sorted.map(n => n % 10);
+  const lastDigits = sorted.map((n) => n % 10);
   const uniqueLastDigits = new Set(lastDigits).size;
   let lastDigitScore = 0;
   if (uniqueLastDigits >= 5) {
-    lastDigitScore = 10; // 골고루 분포
+    lastDigitScore = 10;
   } else if (uniqueLastDigits === 4) {
     lastDigitScore = 7;
   } else {
-    lastDigitScore = 3; // 동일 끝수 3개 이상 몰림
+    lastDigitScore = 3;
   }
 
   // 총점 계산 (100점 만점)
-  const totalScore = Math.min(100, sumScore + oddEvenScore + lowHighScore + consecutiveScore + lastDigitScore);
+  const totalScore = Math.min(
+    100,
+    sumScore + oddEvenScore + lowHighScore + consecutiveScore + lastDigitScore
+  );
 
   let grade = 'D';
-  let gradeColor = 'text-rose-400 border-rose-500/50 bg-rose-500/10';
-  let gradeDesc = '통계적 표준에서 크게 벗어난 희귀 조합입니다.';
+  let gradeEmoji = '🎲';
+  let gradeColor = 'text-rose-700 border-rose-200 bg-rose-50';
+  let ringColor = '#F43F5E';
+  let gradeDesc = '개성 만점 희귀 조합이에요! 반전을 노려볼까요?';
 
   if (totalScore >= 90) {
     grade = 'S';
-    gradeColor = 'text-emerald-400 border-emerald-500/50 bg-emerald-500/10';
-    gradeDesc = '역대 당첨 번호의 황금 통계 구간에 완벽히 부합하는 최적 밸런스입니다.';
+    gradeEmoji = '👑';
+    gradeColor = 'text-emerald-700 border-emerald-200 bg-emerald-50';
+    ringColor = '#10B981';
+    gradeDesc = '역대 당첨 황금 통계에 찰떡같이 들어맞는 슈퍼 밸런스예요!';
   } else if (totalScore >= 80) {
     grade = 'A';
-    gradeColor = 'text-blue-400 border-blue-500/50 bg-blue-500/10';
-    gradeDesc = '균형 잡힌 우수한 통계 비율을 갖춘 안정적 번호 조합입니다.';
+    gradeEmoji = '🌟';
+    gradeColor = 'text-sky-700 border-sky-200 bg-sky-50';
+    ringColor = '#0EA5E9';
+    gradeDesc = '균형이 아주 탄탄하고 보기 좋은 안정적 조합이에요!';
   } else if (totalScore >= 70) {
     grade = 'B';
-    gradeColor = 'text-amber-400 border-amber-500/50 bg-amber-500/10';
-    gradeDesc = '일부 편향이 있으나 무난하게 채택 가능한 일반적 조합입니다.';
+    gradeEmoji = '😊';
+    gradeColor = 'text-amber-800 border-amber-200 bg-amber-50';
+    ringColor = '#F59E0B';
+    gradeDesc = '무난하고 기분 좋게 도전해 볼 만한 조합이에요!';
   } else if (totalScore >= 60) {
     grade = 'C';
-    gradeColor = 'text-orange-400 border-orange-500/50 bg-orange-500/10';
-    gradeDesc = '홀짝, 총합 등 특정 지표에 편중이 발생한 조합입니다.';
+    gradeEmoji = '🤔';
+    gradeColor = 'text-orange-700 border-orange-200 bg-orange-50';
+    ringColor = '#F97316';
+    gradeDesc = '홀짝이나 총합이 한쪽으로 조금 치우친 조합이에요.';
   }
 
   // 번호대별 분포
-  const sections = {
-    '1~10': sorted.filter(n => n <= 10).length,
-    '11~20': sorted.filter(n => n > 10 && n <= 20).length,
-    '21~30': sorted.filter(n => n > 20 && n <= 30).length,
-    '31~40': sorted.filter(n => n > 30 && n <= 40).length,
-    '41~45': sorted.filter(n => n > 40).length,
-  };
+  const sections = [
+    { label: '1~10', count: sorted.filter((n) => n <= 10).length, color: 'bg-amber-400', soft: 'bg-amber-50 text-amber-800' },
+    { label: '11~20', count: sorted.filter((n) => n > 10 && n <= 20).length, color: 'bg-sky-500', soft: 'bg-sky-50 text-sky-800' },
+    { label: '21~30', count: sorted.filter((n) => n > 20 && n <= 30).length, color: 'bg-rose-500', soft: 'bg-rose-50 text-rose-800' },
+    { label: '31~40', count: sorted.filter((n) => n > 30 && n <= 40).length, color: 'bg-slate-500', soft: 'bg-slate-100 text-slate-700' },
+    { label: '41~45', count: sorted.filter((n) => n > 40).length, color: 'bg-emerald-500', soft: 'bg-emerald-50 text-emerald-800' },
+  ];
 
   return {
     sorted,
     sum,
     sumStatus,
+    sumBadgeColor,
     sumScore,
     oddCount,
     evenCount,
     oddEvenText,
     oddEvenScore,
+    oddEvenComment,
     lowCount,
     highCount,
     lowHighScore,
+    lowHighComment,
     consecutivePairs,
     consecutiveSets,
     consecutiveScore,
@@ -340,35 +437,38 @@ const calculateLottoAnalysis = (numbers) => {
     lastDigitScore,
     totalScore,
     grade,
+    gradeEmoji,
     gradeColor,
+    ringColor,
     gradeDesc,
-    sections
+    sections,
   };
 };
 
-const matchAgainstHistory = (selectedNumbers, historyList) => {
+// 역대 회차 시뮬레이션 매칭
+const matchAgainstHistory = (selectedNumbers: number[], historyList: LottoHistoryItem[]) => {
   if (!selectedNumbers || selectedNumbers.length !== 6) return null;
   const userSet = new Set(selectedNumbers);
 
   const matchResults = {
-    firstRank: [],  // 6개 일치
-    secondRank: [], // 5개 + 보너스 일치
-    thirdRank: [],  // 5개 일치
-    fourthRank: [], // 4개 일치
-    fifthRank: [],  // 3개 일치
+    firstRank: [] as number[],
+    secondRank: [] as number[],
+    thirdRank: [] as number[],
+    fourthRank: [] as number[],
+    fifthRank: [] as number[],
     totalMatchedRounds: 0,
-    bestRank: '당첨 이력 없음',
-    detailList: []
+    bestRank: '새로운 미출현 조합 ✨',
+    detailList: [] as { round: number; date: string; matchCount: number; bonusMatched: boolean; rank: number }[],
   };
 
-  historyList.forEach(hist => {
+  historyList.forEach((hist) => {
     let matchCount = 0;
-    hist.numbers.forEach(num => {
+    hist.numbers.forEach((num) => {
       if (userSet.has(num)) matchCount++;
     });
 
     const bonusMatched = userSet.has(hist.bonus);
-    let rank = null;
+    let rank: number | null = null;
 
     if (matchCount === 6) {
       rank = 1;
@@ -394,45 +494,41 @@ const matchAgainstHistory = (selectedNumbers, historyList) => {
         date: hist.date,
         matchCount,
         bonusMatched,
-        rank
+        rank,
       });
     }
   });
 
-  if (matchResults.firstRank.length > 0) matchResults.bestRank = '1등 달성 경험!';
-  else if (matchResults.secondRank.length > 0) matchResults.bestRank = '2등 달성 경험!';
-  else if (matchResults.thirdRank.length > 0) matchResults.bestRank = '3등 당첨 경험';
-  else if (matchResults.fourthRank.length > 0) matchResults.bestRank = '4등 당첨 경험';
-  else if (matchResults.fifthRank.length > 0) matchResults.bestRank = '5등 당첨 경험';
+  if (matchResults.firstRank.length > 0) matchResults.bestRank = '🥇 1등 당첨 이력!';
+  else if (matchResults.secondRank.length > 0) matchResults.bestRank = '🥈 2등 당첨 이력!';
+  else if (matchResults.thirdRank.length > 0) matchResults.bestRank = '🥉 3등 당첨 이력';
+  else if (matchResults.fourthRank.length > 0) matchResults.bestRank = '🎉 4등 당첨 이력';
+  else if (matchResults.fifthRank.length > 0) matchResults.bestRank = '🍀 5등 당첨 이력';
 
   return matchResults;
 };
 
-const generateLottoSet = (algorithmType, customHistory = LOTTO_HISTORY_DATA) => {
-  // 최근 10회차 출현 번호 빈도수 조사 (Hot/Cold 산출)
-  const recentCounts = {};
+// 전략별 로또 번호 1게임 생성기
+const generateLottoSet = (algorithmType: string, customHistory: LottoHistoryItem[] = LOTTO_HISTORY_DATA) => {
+  const recentCounts: Record<number, number> = {};
   for (let i = 1; i <= 45; i++) recentCounts[i] = 0;
-  
+
   const recentRounds = customHistory.slice(0, 15);
-  recentRounds.forEach(r => {
-    r.numbers.forEach(n => recentCounts[n]++);
+  recentRounds.forEach((r) => {
+    r.numbers.forEach((n) => recentCounts[n]++);
   });
 
-  // 1~45 번호 배열
   const allBalls = Array.from({ length: 45 }, (_, i) => i + 1);
 
-  // 알고리즘 분기
   if (algorithmType === 'balanced') {
-    // 황금 비율 엄격 필터링 루프
     let attempts = 0;
     while (attempts < 500) {
       attempts++;
       const shuffled = [...allBalls].sort(() => Math.random() - 0.5);
       const pick = shuffled.slice(0, 6).sort((a, b) => a - b);
       const sum = pick.reduce((a, b) => a + b, 0);
-      const odds = pick.filter(n => n % 2 !== 0).length;
+      const odds = pick.filter((n) => n % 2 !== 0).length;
 
-      // 연속 번호 확인
       let conPairs = 0;
       for (let i = 0; i < 5; i++) {
         if (pick[i + 1] - pick[i] === 1) conPairs++;
@@ -443,8 +539,7 @@ const generateLottoSet = (algorithmType, customHistory = LOTTO_HISTORY_DATA) => 
       }
     }
   } else if (algorithmType === 'hot') {
-    // 핫 넘버 가중치 추첨: 역대 누적 + 최근 출현 가중치
-    const weights = allBalls.map(n => {
+    const weights = allBalls.map((n) => {
       const base = CUMULATIVE_BALL_STATS[n] || 170;
       const recentBoost = (recentCounts[n] || 0) * 15;
       return { num: n, weight: base + recentBoost };
@@ -452,7 +547,7 @@ const generateLottoSet = (algorithmType, customHistory = LOTTO_HISTORY_DATA) => 
 
     const picked = new Set<number>();
     while (picked.size < 6) {
-      const totalWeight = weights.filter(w => !picked.has(w.num)).reduce((acc, w) => acc + w.weight, 0);
+      const totalWeight = weights.filter((w) => !picked.has(w.num)).reduce((acc, w) => acc + w.weight, 0);
       let randomVal = Math.random() * totalWeight;
       for (const item of weights) {
         if (!picked.has(item.num)) {
@@ -466,8 +561,7 @@ const generateLottoSet = (algorithmType, customHistory = LOTTO_HISTORY_DATA) => 
     }
     return Array.from(picked).sort((a, b) => a - b);
   } else if (algorithmType === 'cold') {
-    // 콜드 넘버(미출현 회귀): 최근에 적게 나왔거나 역대 최저 출현 번호에 높은 가중치
-    const weights = allBalls.map(n => {
+    const weights = allBalls.map((n) => {
       const baseReverse = 220 - (CUMULATIVE_BALL_STATS[n] || 170);
       const recentReverse = 6 - (recentCounts[n] || 0);
       return { num: n, weight: Math.max(10, baseReverse + recentReverse * 20) };
@@ -475,7 +569,7 @@ const generateLottoSet = (algorithmType, customHistory = LOTTO_HISTORY_DATA) => 
 
     const picked = new Set<number>();
     while (picked.size < 6) {
-      const totalWeight = weights.filter(w => !picked.has(w.num)).reduce((acc, w) => acc + w.weight, 0);
+      const totalWeight = weights.filter((w) => !picked.has(w.num)).reduce((acc, w) => acc + w.weight, 0);
       let randomVal = Math.random() * totalWeight;
       for (const item of weights) {
         if (!picked.has(item.num)) {
@@ -489,25 +583,21 @@ const generateLottoSet = (algorithmType, customHistory = LOTTO_HISTORY_DATA) => 
     }
     return Array.from(picked).sort((a, b) => a - b);
   } else {
-    // AI 스마트 종합: 핫 넘버 3개 + 콜드 넘버 2개 + 밸런스 1개 조합
     const sortedByRecent = [...allBalls].sort((a, b) => recentCounts[b] - recentCounts[a]);
     const hotPool = sortedByRecent.slice(0, 18);
     const coldPool = sortedByRecent.slice(27, 45);
-    
+
     let attempts = 0;
     while (attempts < 200) {
       attempts++;
       const pick = new Set<number>();
-      
-      // 핫 3개
+
       const shuffledHot = [...hotPool].sort(() => Math.random() - 0.5);
-      shuffledHot.slice(0, 3).forEach(n => pick.add(n));
+      shuffledHot.slice(0, 3).forEach((n) => pick.add(n));
 
-      // 콜드 2개
       const shuffledCold = [...coldPool].sort(() => Math.random() - 0.5);
-      shuffledCold.slice(0, 2).forEach(n => pick.add(n));
+      shuffledCold.slice(0, 2).forEach((n) => pick.add(n));
 
-      // 나머지 1개는 전체에서 랜덤 충원
       while (pick.size < 6) {
         const r = allBalls[Math.floor(Math.random() * allBalls.length)];
         pick.add(r);
@@ -521,15 +611,14 @@ const generateLottoSet = (algorithmType, customHistory = LOTTO_HISTORY_DATA) => 
     }
   }
 
-  // 폴백 기본 생성
   return [...allBalls].sort(() => Math.random() - 0.5).slice(0, 6).sort((a, b) => a - b);
 };
 
 export default function App() {
-  // 탭 제어: 'manual' (내 번호 정밀 분석기), 'recommend' (확률 추천기), 'history' (역대 히스토리), 'stats' (번호별 통계)
+  // 탭 제어: 'manual' (내 번호 분석), 'recommend' (AI 번호 뽑기), 'history' (역대 당첨번호), 'stats' (1~45 통계)
   const [activeTab, setActiveTab] = useState('manual');
 
-  // 0. 동행복권 실시간 회차 데이터 및 동기화 상태 (로컬 스토리지 캐시 우선 로드)
+  // 동행복권 실시간 회차 데이터 및 동기화 상태 (로컬 스토리지 캐시 우선 로드)
   const [historyData, setHistoryData] = useState<LottoHistoryItem[]>(() => {
     try {
       const cached = localStorage.getItem('lotto_history_cache');
@@ -547,53 +636,50 @@ export default function App() {
   const [syncProgress, setSyncProgress] = useState({ current: 0, total: 0 });
   const [syncStatus, setSyncStatus] = useState('');
 
-  // 1. 오늘 날짜 기준 최신 회차 자동 계산
-  const latestCalculatedRound = useMemo(() => calculateLatestRound(), []);
-
-  // 1. 내 번호 분석기 상태
-  const [selectedNumbers, setSelectedNumbers] = useState([7, 12, 19, 28, 34, 41]);
+  // 내 번호 분석기 상태
+  const [selectedNumbers, setSelectedNumbers] = useState<number[]>([7, 12, 19, 28, 34, 41]);
   const [copiedToast, setCopiedToast] = useState('');
 
-  // 2. AI 추천기 상태
+  // AI 추천기 상태
   const [recommendAlgorithm, setRecommendAlgorithm] = useState('balanced');
   const [gameCount, setGameCount] = useState(5);
   const [generatedGames, setGeneratedGames] = useState<number[][]>([]);
   const [isGenerating, setIsGenerating] = useState(false);
 
-  // 3. 히스토리 필터 상태
+  // 히스토리 필터 상태
   const [searchRound, setSearchRound] = useState('');
   const [filterBall, setFilterBall] = useState<number | null>(null);
 
-  // 복사 안내 토스트 타이머
+  // 통계 탭 정렬 기준 상태 ('num' | 'desc' | 'asc')
+  const [statsSortBy, setStatsSortBy] = useState<'num' | 'desc' | 'asc'>('num');
+
+  // 복사/적용 안내 토스트 타이머
   const showToast = (msg: string) => {
     setCopiedToast(msg);
-    setTimeout(() => setCopiedToast(''), 2500);
+    setTimeout(() => setCopiedToast(''), 2600);
   };
 
-  // 3. 동행복권 최신 회차 데이터 자동 동기화 함수
+  // 동행복권 최신 회차 데이터 자동 동기화 함수
   const syncLatestLottoData = async (currentList: LottoHistoryItem[], force = false) => {
     const calculatedTarget = calculateLatestRound();
-    const currentMax = currentList.length > 0 
-      ? Math.max(...currentList.map(item => item.round))
-      : 1140;
+    const currentMax =
+      currentList.length > 0 ? Math.max(...currentList.map((item) => item.round)) : 1140;
 
     if (calculatedTarget <= currentMax && !force) {
-      setSyncStatus(`최신 ${currentMax}회차 데이터가 최신 상태입니다.`);
+      setSyncStatus(`최신 ${currentMax}회차까지 연동 완료`);
       return;
     }
 
     setIsSyncing(true);
-    setSyncStatus(`동행복권 최신 회차(${currentMax + 1}회 ~ ${calculatedTarget}회) 자동 동기화 중...`);
+    setSyncStatus(`최신 회차(${currentMax + 1}~${calculatedTarget}회) 불러오는 중...`);
 
     const missingRounds: number[] = [];
     for (let r = currentMax + 1; r <= calculatedTarget; r++) {
       missingRounds.push(r);
     }
 
-    // 서버 부하 분산 및 원활한 응답을 위해 최대 최근 100개 회차 수집
-    const targetRounds = missingRounds.length > 100 
-      ? missingRounds.slice(missingRounds.length - 100)
-      : missingRounds;
+    const targetRounds =
+      missingRounds.length > 100 ? missingRounds.slice(missingRounds.length - 100) : missingRounds;
 
     setSyncProgress({ current: 0, total: targetRounds.length });
 
@@ -602,21 +688,21 @@ export default function App() {
 
     for (let i = 0; i < targetRounds.length; i += BATCH_SIZE) {
       const chunk = targetRounds.slice(i, i + BATCH_SIZE);
-      const results = await Promise.all(chunk.map(r => fetchLottoRoundData(r)));
-      results.forEach(res => {
+      const results = await Promise.all(chunk.map((r) => fetchLottoRoundData(r)));
+      results.forEach((res) => {
         if (res) newFetched.push(res);
       });
-      setSyncProgress({ 
-        current: Math.min(i + BATCH_SIZE, targetRounds.length), 
-        total: targetRounds.length 
+      setSyncProgress({
+        current: Math.min(i + BATCH_SIZE, targetRounds.length),
+        total: targetRounds.length,
       });
     }
 
     if (newFetched.length > 0) {
-      setHistoryData(prev => {
+      setHistoryData((prev) => {
         const roundMap = new Map<number, LottoHistoryItem>();
-        prev.forEach(item => roundMap.set(item.round, item));
-        newFetched.forEach(item => roundMap.set(item.round, item));
+        prev.forEach((item) => roundMap.set(item.round, item));
+        newFetched.forEach((item) => roundMap.set(item.round, item));
         const merged = Array.from(roundMap.values()).sort((a, b) => b.round - a.round);
         try {
           localStorage.setItem('lotto_history_cache', JSON.stringify(merged));
@@ -626,17 +712,17 @@ export default function App() {
         return merged;
       });
 
-      const maxUpdated = Math.max(...newFetched.map(f => f.round));
-      setSyncStatus(`최신 ${maxUpdated}회차까지 동기화 완료 (${newFetched.length}개 회차 신규 반영)`);
-      showToast(`동행복권 최신 ${maxUpdated}회차 데이터가 자동 반영되었습니다!`);
+      const maxUpdated = Math.max(...newFetched.map((f) => f.round));
+      setSyncStatus(`최신 ${maxUpdated}회차 반영 완료!`);
+      showToast(`🎉 동행복권 최신 ${maxUpdated}회차 데이터가 반영되었어요!`);
     } else {
-      setSyncStatus(`동행복권 최신 ${currentMax}회차 (새 회차 집계 대기 중)`);
+      setSyncStatus(`최신 ${currentMax}회차 연동 완료`);
     }
 
     setIsSyncing(false);
   };
 
-  // 앱이 켜질 때 최신 회차 번호들을 자동으로 가져와 업데이트 (요구사항 3)
+  // 앱이 켜질 때 최신 회차 번호들을 자동으로 가져와 업데이트
   useEffect(() => {
     syncLatestLottoData(historyData);
   }, []);
@@ -644,21 +730,23 @@ export default function App() {
   // 번호 토글 (내 분석기)
   const toggleNumber = (num: number) => {
     if (selectedNumbers.includes(num)) {
-      setSelectedNumbers(selectedNumbers.filter(n => n !== num));
+      setSelectedNumbers(selectedNumbers.filter((n) => n !== num));
     } else {
       if (selectedNumbers.length >= 6) {
-        showToast('로또 번호는 최대 6개까지 선택 가능합니다.');
+        showToast('💡 로또 번호는 최대 6개까지만 고를 수 있어요!');
         return;
       }
       setSelectedNumbers([...selectedNumbers, num].sort((a, b) => a - b));
     }
   };
 
-  // 자동 채우기
+  // 반자동 채우기
   const autoFillRemaining = () => {
     const needed = 6 - selectedNumbers.length;
     if (needed <= 0) return;
-    const available = Array.from({ length: 45 }, (_, i) => i + 1).filter(n => !selectedNumbers.includes(n));
+    const available = Array.from({ length: 45 }, (_, i) => i + 1).filter(
+      (n) => !selectedNumbers.includes(n)
+    );
     const randomPick = available.sort(() => Math.random() - 0.5).slice(0, needed);
     setSelectedNumbers([...selectedNumbers, ...randomPick].sort((a, b) => a - b));
   };
@@ -666,7 +754,10 @@ export default function App() {
   // 완전 랜덤 6개 생성
   const randomizeAll = () => {
     const all = Array.from({ length: 45 }, (_, i) => i + 1);
-    const randomPick = all.sort(() => Math.random() - 0.5).slice(0, 6).sort((a, b) => a - b);
+    const randomPick = all
+      .sort(() => Math.random() - 0.5)
+      .slice(0, 6)
+      .sort((a, b) => a - b);
     setSelectedNumbers(randomPick);
   };
 
@@ -685,7 +776,7 @@ export default function App() {
       }
       setGeneratedGames(games);
       setIsGenerating(false);
-    }, 400);
+    }, 350);
   };
 
   // 추천 세트 첫 로드 시 자동 생성 1회
@@ -699,39 +790,38 @@ export default function App() {
     }
   }, [historyData]);
 
-
   // 분석 결과 실시간 산출
-  const analysisReport = useMemo(() => {
-    return calculateLottoAnalysis(selectedNumbers);
-  }, [selectedNumbers]);
+  const analysisReport = useMemo(() => calculateLottoAnalysis(selectedNumbers), [selectedNumbers]);
 
-  // 역대 회차 매칭 결과 실시간 산출 (최신 회차 포함)
-  const historyMatchReport = useMemo(() => {
-    return matchAgainstHistory(selectedNumbers, historyData);
-  }, [selectedNumbers, historyData]);
+  // 역대 회차 매칭 결과 실시간 산출
+  const historyMatchReport = useMemo(
+    () => matchAgainstHistory(selectedNumbers, historyData),
+    [selectedNumbers, historyData]
+  );
 
   // 클립보드 복사
   const copyToClipboard = (numbers: number[], label = '번호') => {
     const text = numbers.join(', ');
     navigator.clipboard.writeText(text);
-    showToast(`[${label}] 클립보드에 복사되었습니다: ${text}`);
+    showToast(`📋 [${label}] 복사 완료: ${text}`);
   };
 
   // 추천 번호를 내 분석기로 가져오기
   const loadIntoAnalyzer = (numbers: number[]) => {
-    setSelectedNumbers([...numbers]);
+    setSelectedNumbers([...numbers].sort((a, b) => a - b));
     setActiveTab('manual');
-    showToast('선택한 번호가 [내 번호 분석기]에 로드되었습니다.');
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+    showToast('🎯 선택한 번호를 [내 번호 분석]에 쏙 넣었어요!');
   };
 
   // 챗봇 전달용 역대 당첨 번호 데이터 변환 (LottoDrawRecord 형식 매핑)
   const chatbotHistoryData = useMemo<LottoDrawRecord[]>(
     () =>
-      historyData.map(item => ({
+      historyData.map((item) => ({
         drwNo: item.round,
         drwNoDate: item.date,
         numbers: item.numbers,
-        bonus: item.bonus
+        bonus: item.bonus,
       })),
     [historyData]
   );
@@ -741,16 +831,15 @@ export default function App() {
     setSelectedNumbers([...numbers].sort((a, b) => a - b));
     setActiveTab('manual');
     window.scrollTo({ top: 0, behavior: 'smooth' });
-    showToast('럭키봇 추천 번호가 [내 번호 분석기]에 적용되었습니다.');
+    showToast('🍀 럭키봇 추천 번호가 [내 번호 분석]에 바로 적용됐어요!');
   };
 
   // 최신 동기화 회차들의 번호가 반영된 동적 누적 출현 통계
   const dynamicBallStats = useMemo(() => {
     const stats: Record<number, number> = { ...CUMULATIVE_BALL_STATS };
-    historyData.forEach(item => {
-      // 기본 1140회차 이후의 신규 회차들 누적 카운트
+    historyData.forEach((item) => {
       if (item.round > 1140) {
-        item.numbers.forEach(n => {
+        item.numbers.forEach((n) => {
           stats[n] = (stats[n] || 0) + 1;
         });
       }
@@ -758,47 +847,57 @@ export default function App() {
     return stats;
   }, [historyData]);
 
-  // 통계 탭용 Top / Bottom 출현 번호 계산
-  const { top5Balls, bottom5Balls, colorGroupStats } = useMemo(() => {
-    const entries = Object.entries(dynamicBallStats).map(([k, v]) => ({
-      num: parseInt(k, 10),
-      count: v
-    }));
-    
-    // 정렬
-    const sortedDesc = [...entries].sort((a, b) => b.count - a.count);
-    const top5 = sortedDesc.slice(0, 5);
-    const bottom5 = [...sortedDesc].reverse().slice(0, 5);
+  // 통계 탭용 Top / Bottom 출현 번호 및 정렬 리스트 계산
+  const { top5Balls, bottom5Balls, colorGroupStats, minStatCount, maxStatCount, sortedAllStats } =
+    useMemo(() => {
+      const entries = Object.entries(dynamicBallStats).map(([k, v]) => ({
+        num: parseInt(k, 10),
+        count: v,
+      }));
 
-    // 색상대별 누적 합계
-    const groupSums = {
-      yellow: 0,
-      blue: 0,
-      red: 0,
-      gray: 0,
-      green: 0,
-      total: 0
-    };
+      const sortedDesc = [...entries].sort((a, b) => b.count - a.count);
+      const top5 = sortedDesc.slice(0, 5);
+      const bottom5 = [...sortedDesc].reverse().slice(0, 5);
+      const maxCount = sortedDesc[0]?.count || 200;
+      const minCount = sortedDesc[sortedDesc.length - 1]?.count || 140;
 
-    entries.forEach(e => {
-      groupSums.total += e.count;
-      if (e.num <= 10) groupSums.yellow += e.count;
-      else if (e.num <= 20) groupSums.blue += e.count;
-      else if (e.num <= 30) groupSums.red += e.count;
-      else if (e.num <= 40) groupSums.gray += e.count;
-      else groupSums.green += e.count;
-    });
+      const groupSums = {
+        yellow: 0,
+        blue: 0,
+        red: 0,
+        gray: 0,
+        green: 0,
+        total: 0,
+      };
 
-    return {
-      top5Balls: top5,
-      bottom5Balls: bottom5,
-      colorGroupStats: groupSums
-    };
-  }, [dynamicBallStats]);
+      entries.forEach((e) => {
+        groupSums.total += e.count;
+        if (e.num <= 10) groupSums.yellow += e.count;
+        else if (e.num <= 20) groupSums.blue += e.count;
+        else if (e.num <= 30) groupSums.red += e.count;
+        else if (e.num <= 40) groupSums.gray += e.count;
+        else groupSums.green += e.count;
+      });
 
-  // 필터링된 히스토리 (최신 동기화 회차 반영)
+      const sortedList = [...entries].sort((a, b) => {
+        if (statsSortBy === 'desc') return b.count - a.count || a.num - b.num;
+        if (statsSortBy === 'asc') return a.count - b.count || a.num - b.num;
+        return a.num - b.num;
+      });
+
+      return {
+        top5Balls: top5,
+        bottom5Balls: bottom5,
+        colorGroupStats: groupSums,
+        minStatCount: minCount,
+        maxStatCount: maxCount,
+        sortedAllStats: sortedList,
+      };
+    }, [dynamicBallStats, statsSortBy]);
+
+  // 필터링된 히스토리
   const filteredHistory = useMemo(() => {
-    return historyData.filter(item => {
+    return historyData.filter((item) => {
       if (searchRound && !String(item.round).includes(searchRound.trim())) {
         return false;
       }
@@ -811,254 +910,285 @@ export default function App() {
     });
   }, [historyData, searchRound, filterBall]);
 
+  // 총합 황금구간 슬라이더 위치 계산 (최소 21 ~ 최대 255)
+  const sumMarkerPercent = analysisReport
+    ? Math.max(2, Math.min(98, ((analysisReport.sum - 21) / (255 - 21)) * 100))
+    : 50;
+  const goldenStartPercent = ((120 - 21) / (255 - 21)) * 100;
+  const goldenWidthPercent = ((160 - 120) / (255 - 21)) * 100;
+
   return (
-    <div className="min-h-screen bg-slate-950 text-slate-100 flex flex-col font-sans selection:bg-amber-500/30">
-      {/* 토스트 알림 */}
+    <div className="min-h-screen bg-gradient-to-b from-[#FFFDF7] via-[#F7FAFF] to-[#FFF6ED] text-slate-800 flex flex-col relative overflow-x-hidden">
+      {/* 은은한 파스텔 배경 장식 */}
+      <div className="pointer-events-none fixed inset-0 overflow-hidden -z-10">
+        <div className="absolute -top-24 -left-24 w-96 h-96 rounded-full bg-amber-200/30 blur-3xl" />
+        <div className="absolute top-1/3 -right-24 w-80 h-80 rounded-full bg-sky-200/30 blur-3xl" />
+        <div className="absolute bottom-0 left-1/3 w-96 h-96 rounded-full bg-rose-200/25 blur-3xl" />
+      </div>
+
+      {/* 상단 토스트 알림 */}
       {copiedToast && (
-        <div className="fixed top-5 left-1/2 -translate-x-1/2 z-50 bg-slate-800/95 text-amber-300 border border-amber-500/40 px-5 py-2.5 rounded-full shadow-2xl backdrop-blur-md text-sm font-semibold flex items-center gap-2 animate-bounce">
-          <CheckCircle2 className="w-4 h-4 text-emerald-400" />
+        <div className="fixed top-5 left-1/2 -translate-x-1/2 z-50 bg-slate-900/95 text-white px-5 py-2.5 rounded-full shadow-xl text-sm font-bold flex items-center gap-2 border border-white/10">
+          <CheckCircle2 className="w-4 h-4 text-amber-400 shrink-0" />
           <span>{copiedToast}</span>
         </div>
       )}
 
-      {/* 최상단 법적/통계적 면책 고지 배너 */}
-      <div className="bg-gradient-to-r from-amber-950/80 via-slate-900 to-amber-950/80 border-b border-amber-500/30 px-4 py-2">
-        <div className="max-w-7xl mx-auto flex items-center justify-between gap-3 text-xs md:text-sm text-amber-200/90 font-medium">
-          <div className="flex items-center gap-2">
-            <ShieldAlert className="w-4 h-4 text-amber-400 shrink-0" />
-            <span>
-              <strong>공식 유의사항:</strong> 로또 6/45는 매 회 독립적인 무작위 추첨(독립시행)입니다. 본 서비스의 통계 지표 및 확률 추천은 과거 데이터 패턴에 기반한 분석 참고용이며 실제 당첨을 보장하지 않습니다.
-            </span>
-          </div>
-          <span className="hidden lg:inline-block text-[11px] text-amber-300/60 bg-amber-900/40 px-2 py-0.5 rounded border border-amber-600/30">
-            건전한 복권 문화
-          </span>
-        </div>
-      </div>
-
-      {/* 메인 네비게이션 헤더 */}
-      <header className="sticky top-0 z-40 bg-slate-900/80 backdrop-blur-md border-b border-slate-800">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
-          <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-xl bg-gradient-to-tr from-amber-500 via-rose-500 to-blue-500 p-0.5 flex items-center justify-center shadow-lg shadow-amber-500/20">
-              <div className="w-full h-full bg-slate-950 rounded-[10px] flex items-center justify-center">
-                <Dices className="w-5 h-5 text-amber-400" />
+      {/* 밝고 깔끔한 메인 네비게이션 헤더 */}
+      <header className="sticky top-0 z-40 bg-white/85 backdrop-blur-md border-b border-amber-100/90 shadow-[0_4px_20px_rgba(245,158,11,0.06)]">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3 flex flex-col md:flex-row md:items-center justify-between gap-3">
+          {/* 브랜드 로고 & 최신 회차 연동 칩 */}
+          <div className="flex items-center justify-between md:justify-start gap-3">
+            <div className="flex items-center gap-2.5">
+              <div className="w-10 h-10 rounded-2xl bg-gradient-to-br from-amber-300 via-orange-400 to-rose-400 flex items-center justify-center shadow-md shadow-orange-200">
+                <Clover className="w-5 h-5 text-white drop-shadow-sm" />
+              </div>
+              <div>
+                <div className="flex items-center gap-2">
+                  <h1 className="text-lg sm:text-xl font-black tracking-tight text-slate-900">
+                    럭키 로또 <span className="font-num text-orange-500">6/45</span>
+                  </h1>
+                  <span className="text-[10px] font-extrabold bg-amber-100 text-amber-800 px-2 py-0.5 rounded-full">
+                    AI 놀이터
+                  </span>
+                </div>
+                <p className="text-xs text-slate-500 font-medium hidden sm:block">
+                  한눈에 보는 즐거운 로또 통계 & 번호 분석기
+                </p>
               </div>
             </div>
-            <div>
-              <div className="flex items-center gap-2">
-                <h1 className="text-lg md:text-xl font-black tracking-tight text-white">
-                  LOTTO 6/45 <span className="bg-gradient-to-r from-amber-400 to-rose-400 bg-clip-text text-transparent">ENGINE</span>
-                </h1>
-                <span className="text-[10px] font-bold uppercase tracking-wider bg-rose-500/20 text-rose-300 border border-rose-500/30 px-1.5 py-0.5 rounded">
-                  Pro AI
-                </span>
-              </div>
-              <p className="text-xs text-slate-400 hidden sm:block">정밀 통계 분석 & 과거 패턴 기반 시뮬레이터</p>
+
+            {/* 동행복권 최신 회차 연동 상태 배지 */}
+            <div className="flex items-center gap-1.5 bg-emerald-50 border border-emerald-200/80 rounded-full px-3 py-1.5 text-xs">
+              {isSyncing ? (
+                <div className="flex items-center gap-1.5 text-amber-700 font-bold">
+                  <Loader2 className="w-3.5 h-3.5 text-amber-500 animate-spin" />
+                  <span>동기화 ({syncProgress.current}/{syncProgress.total})</span>
+                </div>
+              ) : (
+                <>
+                  <span className="relative flex h-2 w-2">
+                    <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75" />
+                    <span className="relative inline-flex rounded-full h-2 w-2 bg-emerald-500" />
+                  </span>
+                  <span className="text-emerald-800 font-bold" title={syncStatus}>
+                    최신 <span className="font-num">{historyData[0]?.round || 1140}</span>회
+                  </span>
+                  <button
+                    onClick={() => syncLatestLottoData(historyData, true)}
+                    disabled={isSyncing}
+                    title="최신 회차 새로고침"
+                    className="p-0.5 hover:bg-emerald-100 rounded-full text-emerald-600 transition"
+                  >
+                    <RotateCcw className="w-3 h-3" />
+                  </button>
+                </>
+              )}
             </div>
           </div>
 
-          {/* 동행복권 실시간 회차 자동 연동 상태 배지 */}
-          <div className="hidden lg:flex items-center gap-2.5 bg-slate-950/70 border border-slate-800/80 rounded-xl px-3 py-1.5 text-xs shadow-inner">
-            {isSyncing ? (
-              <div className="flex items-center gap-2 text-amber-300">
-                <Loader2 className="w-3.5 h-3.5 text-amber-400 animate-spin" />
-                <span className="font-semibold">동행복권 API 최신 회차 동기화 중 ({syncProgress.current}/{syncProgress.total})</span>
-              </div>
-            ) : (
-              <div className="flex items-center gap-2">
-                <span className="relative flex h-2 w-2">
-                  <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
-                  <span className="relative inline-flex rounded-full h-2 w-2 bg-emerald-500"></span>
-                </span>
-                <span className="text-slate-300">
-                  최신 <strong className="text-emerald-400 font-bold">{historyData[0]?.round || 1140}회</strong> 자동 연동
-                </span>
-                <button
-                  onClick={() => syncLatestLottoData(historyData, true)}
-                  disabled={isSyncing}
-                  title="최신 회차 즉시 새로고침"
-                  className="p-1 hover:bg-slate-800 rounded-lg text-slate-400 hover:text-white transition-colors ml-0.5"
-                >
-                  <RotateCcw className="w-3 h-3" />
-                </button>
-              </div>
-            )}
-          </div>
-
-          {/* 탭 버튼 그룹 */}
-          <nav className="flex items-center gap-1 sm:gap-2 bg-slate-950/60 p-1 rounded-xl border border-slate-800">
+          {/* 4개 컬러풀 필(pill) 탭 네비게이션 */}
+          <nav className="grid grid-cols-4 md:flex items-center gap-1.5 bg-slate-100/80 p-1.5 rounded-2xl border border-slate-200/60">
             <button
               onClick={() => setActiveTab('manual')}
-              className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs md:text-sm font-bold transition-all ${
+              className={`flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl text-xs sm:text-sm font-extrabold transition-all ${
                 activeTab === 'manual'
-                  ? 'bg-gradient-to-r from-amber-500 to-amber-600 text-slate-950 shadow-md shadow-amber-500/20'
-                  : 'text-slate-400 hover:text-slate-200 hover:bg-slate-800/60'
+                  ? 'bg-gradient-to-r from-amber-400 to-orange-400 text-white shadow-md shadow-orange-200'
+                  : 'text-slate-600 hover:text-slate-900 hover:bg-white/70'
               }`}
             >
-              <Sliders className="w-3.5 h-3.5" />
-              <span>내 번호 분석</span>
+              <Sliders className="w-3.5 h-3.5 shrink-0" />
+              <span className="truncate">내 번호 분석</span>
             </button>
             <button
               onClick={() => setActiveTab('recommend')}
-              className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs md:text-sm font-bold transition-all ${
+              className={`flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl text-xs sm:text-sm font-extrabold transition-all ${
                 activeTab === 'recommend'
-                  ? 'bg-gradient-to-r from-blue-500 to-indigo-600 text-white shadow-md shadow-blue-500/20'
-                  : 'text-slate-400 hover:text-slate-200 hover:bg-slate-800/60'
+                  ? 'bg-gradient-to-r from-sky-400 to-blue-500 text-white shadow-md shadow-sky-200'
+                  : 'text-slate-600 hover:text-slate-900 hover:bg-white/70'
               }`}
             >
-              <Sparkles className="w-3.5 h-3.5" />
-              <span>AI 추천기</span>
+              <Sparkles className="w-3.5 h-3.5 shrink-0" />
+              <span className="truncate">AI 뽑기</span>
             </button>
             <button
               onClick={() => setActiveTab('history')}
-              className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs md:text-sm font-bold transition-all ${
+              className={`flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl text-xs sm:text-sm font-extrabold transition-all ${
                 activeTab === 'history'
-                  ? 'bg-gradient-to-r from-emerald-500 to-teal-600 text-white shadow-md shadow-emerald-500/20'
-                  : 'text-slate-400 hover:text-slate-200 hover:bg-slate-800/60'
+                  ? 'bg-gradient-to-r from-emerald-400 to-teal-500 text-white shadow-md shadow-emerald-200'
+                  : 'text-slate-600 hover:text-slate-900 hover:bg-white/70'
               }`}
             >
-              <History className="w-3.5 h-3.5" />
-              <span className="hidden sm:inline">역대 회차</span>
-              <span className="sm:hidden">히스토리</span>
+              <History className="w-3.5 h-3.5 shrink-0" />
+              <span className="truncate">역대 회차</span>
             </button>
             <button
               onClick={() => setActiveTab('stats')}
-              className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs md:text-sm font-bold transition-all ${
+              className={`flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl text-xs sm:text-sm font-extrabold transition-all ${
                 activeTab === 'stats'
-                  ? 'bg-gradient-to-r from-purple-500 to-pink-600 text-white shadow-md shadow-purple-500/20'
-                  : 'text-slate-400 hover:text-slate-200 hover:bg-slate-800/60'
+                  ? 'bg-gradient-to-r from-violet-500 to-pink-500 text-white shadow-md shadow-pink-200'
+                  : 'text-slate-600 hover:text-slate-900 hover:bg-white/70'
               }`}
             >
-              <BarChart3 className="w-3.5 h-3.5" />
-              <span className="hidden sm:inline">1~45 통계</span>
-              <span className="sm:hidden">통계</span>
+              <BarChart3 className="w-3.5 h-3.5 shrink-0" />
+              <span className="truncate">1~45 통계</span>
             </button>
           </nav>
         </div>
       </header>
 
+      {/* 가벼운 안내 한 줄 배너 */}
+      <div className="max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 pt-4">
+        <div className="flex items-center justify-between gap-2 bg-amber-50/90 border border-amber-200/70 rounded-2xl px-4 py-2 text-xs text-amber-900">
+          <div className="flex items-center gap-2">
+            <span className="text-sm">💡</span>
+            <span className="font-medium">
+              로또는 매 회차 독립시행! 통계 점수와 AI 추천은 <strong>재미있는 참고 지표</strong>로 가볍게 즐겨보세요.
+            </span>
+          </div>
+          <span className="hidden md:inline-block shrink-0 font-bold text-amber-700 bg-white/80 px-2.5 py-0.5 rounded-full border border-amber-200/60">
+            🍀 건전한 행운 습관
+          </span>
+        </div>
+      </div>
+
       {/* 메인 콘텐츠 영역 */}
-      <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 md:py-8">
-        
+      <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-5 md:py-6">
         {/* ========================================================
-            TAB 1: 내 번호 정밀 분석기 (마킹 & 실시간 분석 대시보드)
+            TAB 1: 내 번호 분석기 (마킹 & 한눈에 보는 시각화 리포트)
            ======================================================== */}
         {activeTab === 'manual' && (
           <div className="space-y-6">
-            {/* 상단 선택 현황 및 제어 바 */}
-            <div className="bg-slate-900/90 border border-slate-800 rounded-2xl p-5 shadow-xl backdrop-blur-md">
+            {/* 상단 선택 번호 티켓 & 빠른 액션 바 */}
+            <div className="bg-white border border-amber-100 rounded-3xl p-5 sm:p-6 shadow-[0_10px_30px_rgba(245,158,11,0.07)]">
               <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
                 <div>
-                  <div className="flex items-center gap-2">
-                    <span className="text-xs font-semibold text-amber-400 bg-amber-400/10 px-2 py-0.5 rounded-md border border-amber-400/20">
-                      수동 번호 마킹
-                    </span>
-                    <h2 className="text-xl font-bold text-white">내 로또 6개 번호 정밀 진단</h2>
+                  <div className="inline-flex items-center gap-1.5 text-xs font-extrabold text-orange-600 bg-orange-50 px-3 py-1 rounded-full border border-orange-100 mb-1.5">
+                    <span>🎯</span>
+                    <span>내 행운 번호 진단</span>
                   </div>
-                  <p className="text-xs md:text-sm text-slate-400 mt-1">
-                    아래 마킹 용지에서 6개 번호를 선택하면 역대 통계 데이터와 즉시 대조 분석합니다.
-                  </p>
+                  <h2 className="text-xl sm:text-2xl font-black text-slate-900 tracking-tight">
+                    번호 6개를 고르면 점수가 바로 나와요!
+                  </h2>
                 </div>
 
-                {/* 제어 액션 버튼들 */}
+                {/* 빠른 제어 액션 버튼들 */}
                 <div className="flex flex-wrap items-center gap-2">
                   <button
                     onClick={autoFillRemaining}
                     disabled={selectedNumbers.length === 6}
-                    className="flex items-center gap-1.5 px-3 py-2 bg-slate-800 hover:bg-slate-700 disabled:opacity-40 text-xs font-medium rounded-xl border border-slate-700 transition"
+                    className="flex items-center gap-1.5 px-3.5 py-2 bg-sky-50 hover:bg-sky-100 disabled:opacity-40 text-sky-700 text-xs font-extrabold rounded-2xl border border-sky-200 transition active:scale-95"
                   >
-                    <Sparkles className="w-3.5 h-3.5 text-blue-400" />
-                    <span>반자동 채우기 ({6 - selectedNumbers.length}개)</span>
+                    <Sparkles className="w-3.5 h-3.5" />
+                    <span>반자동 채우기 ({6 - selectedNumbers.length})</span>
                   </button>
                   <button
                     onClick={randomizeAll}
-                    className="flex items-center gap-1.5 px-3 py-2 bg-slate-800 hover:bg-slate-700 text-xs font-medium rounded-xl border border-slate-700 transition"
+                    className="flex items-center gap-1.5 px-3.5 py-2 bg-amber-50 hover:bg-amber-100 text-amber-800 text-xs font-extrabold rounded-2xl border border-amber-200 transition active:scale-95"
                   >
-                    <Shuffle className="w-3.5 h-3.5 text-amber-400" />
-                    <span>전체 랜덤 생성</span>
+                    <Shuffle className="w-3.5 h-3.5" />
+                    <span>완전 랜덤</span>
                   </button>
                   <button
                     onClick={resetSelection}
-                    className="flex items-center gap-1.5 px-3 py-2 bg-rose-950/40 hover:bg-rose-900/60 text-rose-300 text-xs font-medium rounded-xl border border-rose-800/40 transition"
+                    className="flex items-center gap-1.5 px-3.5 py-2 bg-rose-50 hover:bg-rose-100 text-rose-600 text-xs font-extrabold rounded-2xl border border-rose-200 transition active:scale-95"
                   >
                     <RotateCcw className="w-3.5 h-3.5" />
-                    <span>초기화</span>
+                    <span>비우기</span>
                   </button>
                   {selectedNumbers.length === 6 && (
                     <button
-                      onClick={() => copyToClipboard(selectedNumbers, '선택 번호')}
-                      className="flex items-center gap-1.5 px-3 py-2 bg-amber-500/20 hover:bg-amber-500/30 text-amber-300 text-xs font-semibold rounded-xl border border-amber-500/40 transition"
+                      onClick={() => copyToClipboard(selectedNumbers, '내 번호')}
+                      className="flex items-center gap-1.5 px-4 py-2 bg-gradient-to-r from-amber-400 to-orange-400 hover:brightness-105 text-white text-xs font-black rounded-2xl shadow-sm transition active:scale-95"
                     >
                       <Copy className="w-3.5 h-3.5" />
-                      <span>복사</span>
+                      <span>번호 복사</span>
                     </button>
                   )}
                 </div>
               </div>
 
-              {/* 현재 선택된 볼 프리뷰 */}
-              <div className="mt-5 pt-4 border-t border-slate-800/80 flex flex-col sm:flex-row items-center justify-between gap-4">
-                <div className="flex items-center gap-3">
-                  <span className="text-xs font-bold text-slate-400">선택 번호 ({selectedNumbers.length}/6):</span>
-                  <div className="flex items-center gap-2 min-h-[44px]">
-                    {selectedNumbers.length === 0 ? (
-                      <span className="text-xs text-slate-500 italic">아래 번호판에서 번호를 클릭해주세요.</span>
-                    ) : (
-                      selectedNumbers.map(n => (
-                        <div key={n} onClick={() => toggleNumber(n)} className="cursor-pointer" title="클릭하여 번호 해제">
-                          <LottoBall number={n} size="md" />
-                        </div>
-                      ))
-                    )}
-                    {Array.from({ length: 6 - selectedNumbers.length }).map((_, idx) => (
-                      <div
-                        key={`empty-${idx}`}
-                        className="w-9 h-9 rounded-full border-2 border-dashed border-slate-700 flex items-center justify-center text-xs text-slate-600 font-bold"
-                      >
-                        ?
-                      </div>
-                    ))}
-                  </div>
+              {/* 현재 선택한 6개 볼 슬롯 */}
+              <div className="mt-5 p-4 rounded-2xl bg-gradient-to-r from-[#FFFDF5] via-[#FFF9EC] to-[#F5FAFF] border-2 border-dashed border-amber-200 flex flex-col sm:flex-row items-center justify-between gap-4">
+                <div className="flex flex-wrap items-center justify-center sm:justify-start gap-2.5">
+                  <span className="text-xs font-extrabold text-slate-500 mr-1">
+                    선택한 공 (<span className="font-num text-orange-500">{selectedNumbers.length}</span>/6)
+                  </span>
+                  {selectedNumbers.map((n) => (
+                    <button
+                      key={n}
+                      onClick={() => toggleNumber(n)}
+                      className="cursor-pointer focus:outline-none"
+                      title="클릭하면 선택이 해제돼요"
+                    >
+                      <LottoBall number={n} size="lg" />
+                    </button>
+                  ))}
+                  {Array.from({ length: 6 - selectedNumbers.length }).map((_, idx) => (
+                    <div
+                      key={`empty-${idx}`}
+                      className="w-12 h-12 rounded-full border-2 border-dashed border-amber-300/80 bg-white/80 flex items-center justify-center text-sm text-amber-400 font-black"
+                    >
+                      ?
+                    </div>
+                  ))}
                 </div>
 
-                {/* 6개 미선택 시 알림 */}
-                {selectedNumbers.length < 6 && (
-                  <div className="text-xs text-amber-400/90 bg-amber-500/10 px-3 py-1.5 rounded-lg border border-amber-500/20 flex items-center gap-1.5">
-                    <Info className="w-3.5 h-3.5 shrink-0" />
-                    <span>정밀 분석 리포트를 보려면 6개 번호를 모두 선택하세요.</span>
+                {selectedNumbers.length < 6 ? (
+                  <div className="text-xs font-bold text-orange-700 bg-orange-100/80 px-3.5 py-2 rounded-xl flex items-center gap-1.5">
+                    <Info className="w-4 h-4 shrink-0" />
+                    <span>{6 - selectedNumbers.length}개만 더 고르면 분석표가 열려요!</span>
+                  </div>
+                ) : (
+                  <div className="text-xs font-bold text-emerald-700 bg-emerald-100/80 px-3.5 py-2 rounded-xl flex items-center gap-1.5">
+                    <CheckCircle2 className="w-4 h-4 shrink-0" />
+                    <span>공을 누르면 쉽게 뺄 수 있어요</span>
                   </div>
                 )}
               </div>
             </div>
 
-            {/* 메인 2단 구성: [좌: 로또 용지 마킹판] & [우: 종합 분석 리포트 & 역대 매칭] */}
+            {/* 메인 2단 구성: [좌: 귀여운 로또 마킹 용지] & [우: 시각화 분석 대시보드] */}
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-              
-              {/* 왼쪽: 로또 용지 마킹 그리드 (1~45) */}
-              <div className="lg:col-span-5 bg-slate-900/90 border border-slate-800 rounded-2xl p-5 shadow-xl">
-                <div className="flex items-center justify-between mb-4">
-                  <h3 className="text-sm font-bold text-slate-200 flex items-center gap-2">
-                    <Layers className="w-4 h-4 text-amber-400" />
-                    로또 마킹용지 (1~45)
+              {/* 왼쪽: 밝은 로또 마킹 용지 (1~45) */}
+              <div className="lg:col-span-5 bg-white border border-slate-200/80 rounded-3xl p-5 sm:p-6 shadow-[0_8px_28px_rgba(15,23,42,0.05)]">
+                <div className="flex items-center justify-between mb-3">
+                  <h3 className="text-base font-black text-slate-900 flex items-center gap-2">
+                    <span className="w-7 h-7 rounded-xl bg-amber-100 text-amber-700 flex items-center justify-center">
+                      <Layers className="w-4 h-4" />
+                    </span>
+                    로또 마킹판 (1~45)
                   </h3>
-                  <div className="text-[11px] text-slate-400">
-                    클릭하여 선택/취소
-                  </div>
+                  <span className="text-xs font-semibold text-slate-400">톡톡 눌러서 선택!</span>
                 </div>
 
-                {/* 로또 볼 색상 범례 */}
-                <div className="grid grid-cols-5 gap-1 text-[10px] text-center mb-4 p-2 bg-slate-950/70 rounded-xl border border-slate-800/80">
-                  <div className="text-amber-400 font-medium">1~10 (노랑)</div>
-                  <div className="text-blue-400 font-medium">11~20 (파랑)</div>
-                  <div className="text-rose-400 font-medium">21~30 (빨강)</div>
-                  <div className="text-slate-300 font-medium">31~40 (회색)</div>
-                  <div className="text-emerald-400 font-medium">41~45 (초록)</div>
+                {/* 색상 범례 칩 */}
+                <div className="flex flex-wrap items-center justify-between gap-1.5 mb-4 p-2.5 bg-slate-50 rounded-2xl border border-slate-100 text-[11px] font-bold">
+                  <span className="flex items-center gap-1 text-amber-700">
+                    <span className="w-2.5 h-2.5 rounded-full bg-amber-400" />
+                    1~10
+                  </span>
+                  <span className="flex items-center gap-1 text-sky-700">
+                    <span className="w-2.5 h-2.5 rounded-full bg-sky-500" />
+                    11~20
+                  </span>
+                  <span className="flex items-center gap-1 text-rose-700">
+                    <span className="w-2.5 h-2.5 rounded-full bg-rose-500" />
+                    21~30
+                  </span>
+                  <span className="flex items-center gap-1 text-slate-600">
+                    <span className="w-2.5 h-2.5 rounded-full bg-slate-500" />
+                    31~40
+                  </span>
+                  <span className="flex items-center gap-1 text-emerald-700">
+                    <span className="w-2.5 h-2.5 rounded-full bg-emerald-500" />
+                    41~45
+                  </span>
                 </div>
 
-                {/* 7열 그리드 마킹 버튼들 */}
+                {/* 7열 마킹 버튼 그리드 */}
                 <div className="grid grid-cols-7 gap-2">
-                  {Array.from({ length: 45 }, (_, i) => i + 1).map(num => {
+                  {Array.from({ length: 45 }, (_, i) => i + 1).map((num) => {
                     const isSelected = selectedNumbers.includes(num);
                     const config = getBallColorConfig(num);
 
@@ -1066,16 +1196,21 @@ export default function App() {
                       <button
                         key={num}
                         onClick={() => toggleNumber(num)}
-                        className={`h-11 rounded-xl text-sm font-black transition-all duration-150 relative flex items-center justify-center ${
+                        className={`font-num h-11 sm:h-12 rounded-2xl text-sm font-black transition-all duration-150 relative flex items-center justify-center active:scale-90 ${
                           isSelected
-                            ? `${config.bg} ${config.text} scale-95 shadow-md ring-2 ring-white/60`
-                            : 'bg-slate-800/70 text-slate-300 hover:bg-slate-750 hover:text-white border border-slate-750'
+                            ? `${config.bg} ${config.text} shadow-md scale-[0.97] ring-2 ring-offset-1 ring-orange-300`
+                            : `bg-white text-slate-700 border border-slate-200/90 ${config.softBg} shadow-xs`
                         }`}
                       >
+                        {!isSelected && (
+                          <span
+                            className={`absolute top-1.5 right-1.5 w-1.5 h-1.5 rounded-full opacity-50 ${config.dot}`}
+                          />
+                        )}
                         {num}
                         {isSelected && (
-                          <span className="absolute -top-1 -right-1 w-3.5 h-3.5 bg-slate-950 rounded-full flex items-center justify-center border border-white/50">
-                            <Check className="w-2.5 h-2.5 text-amber-400" />
+                          <span className="absolute -top-1 -right-1 w-4 h-4 bg-white rounded-full flex items-center justify-center shadow border border-orange-200">
+                            <Check className="w-2.5 h-2.5 text-orange-500 stroke-[3]" />
                           </span>
                         )}
                       </button>
@@ -1083,195 +1218,287 @@ export default function App() {
                   })}
                 </div>
 
-                <div className="mt-4 p-3 bg-slate-950/50 rounded-xl border border-slate-800/60 text-xs text-slate-400 space-y-1">
-                  <p className="flex items-center gap-1.5 font-medium text-slate-300">
-                    <TrendingUp className="w-3.5 h-3.5 text-blue-400" />
-                    <strong>마킹 팁:</strong>
+                {/* 귀여운 마킹 꿀팁 카드 */}
+                <div className="mt-4 p-3.5 bg-sky-50/80 rounded-2xl border border-sky-100 text-xs text-sky-900 flex items-start gap-2.5">
+                  <TrendingUp className="w-4 h-4 text-sky-500 shrink-0 mt-0.5" />
+                  <p className="leading-relaxed">
+                    <strong>꿀팁!</strong> 한 가지 색깔 번호대에 4개 이상 몰아 찍기보다, 여러 색깔에 골고루 나눠 고르면 통계 점수가 쑥 올라가요!
                   </p>
-                  <p>한 번호대에 4개 이상 과도하게 밀집되면 통계상 1등 출현 확률이 2% 미만으로 크게 낮아집니다.</p>
                 </div>
               </div>
 
-              {/* 오른쪽: 정밀 분석 리포트 */}
+              {/* 오른쪽: 한눈에 들어오는 시각적 분석 리포트 */}
               <div className="lg:col-span-7 space-y-5">
                 {analysisReport ? (
                   <>
-                    {/* 종합 스코어 카드 */}
-                    <div className="bg-gradient-to-br from-slate-900 to-slate-950 border border-slate-800 rounded-2xl p-5 shadow-xl relative overflow-hidden">
-                      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-                        <div>
-                          <div className="text-xs font-semibold text-slate-400 uppercase tracking-wider">
-                            통계 종합 적합도 평가
-                          </div>
-                          <div className="flex items-baseline gap-3 mt-1">
-                            <span className="text-4xl font-black text-white tracking-tight">
-                              {analysisReport.totalScore}
-                            </span>
-                            <span className="text-sm font-semibold text-slate-400">/ 100점</span>
-                            
-                            {/* 등급 뱃지 */}
-                            <span className={`px-2.5 py-0.5 rounded-full text-xs font-black border ${analysisReport.gradeColor}`}>
-                              등급 {analysisReport.grade}
-                            </span>
-                          </div>
-                          <p className="text-xs text-slate-300 mt-2 font-medium">
-                            {analysisReport.gradeDesc}
-                          </p>
-                        </div>
+                    {/* 1. 원형 게이지 종합 스코어 카드 */}
+                    <div className="bg-white border border-slate-200/80 rounded-3xl p-5 sm:p-6 shadow-[0_8px_28px_rgba(15,23,42,0.05)] flex flex-col sm:flex-row items-center gap-5">
+                      <ScoreDonutGauge
+                        score={analysisReport.totalScore}
+                        strokeColor={analysisReport.ringColor}
+                      />
 
-                        {/* 게이지 바 비주얼 */}
-                        <div className="w-full sm:w-44 bg-slate-800/90 rounded-full h-3 p-0.5 border border-slate-700/80">
-                          <div
-                            className={`h-full rounded-full transition-all duration-500 ${
-                              analysisReport.totalScore >= 80 ? 'bg-gradient-to-r from-blue-500 to-emerald-400' :
-                              analysisReport.totalScore >= 70 ? 'bg-gradient-to-r from-amber-500 to-yellow-400' :
-                              'bg-gradient-to-r from-rose-500 to-orange-400'
-                            }`}
-                            style={{ width: `${analysisReport.totalScore}%` }}
-                          />
-                        </div>
-                      </div>
-                    </div>
-
-                    {/* 4대 핵심 세부 지표 그리드 */}
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
-                      
-                      {/* 지표 1: 번호 총합 */}
-                      <div className="bg-slate-900/80 border border-slate-800 rounded-xl p-4">
-                        <div className="flex items-center justify-between text-xs text-slate-400 mb-1">
-                          <span className="font-semibold">번호 총합 (Sum)</span>
-                          <span className="text-amber-400 font-bold">{analysisReport.sumScore} / 30점</span>
-                        </div>
-                        <div className="text-2xl font-black text-white">
-                          {analysisReport.sum}
-                        </div>
-                        <div className="text-xs text-slate-400 mt-1">
-                          상태: <strong className="text-slate-200">{analysisReport.sumStatus}</strong>
-                        </div>
-                        <div className="mt-2 w-full bg-slate-800 h-1.5 rounded-full overflow-hidden">
-                          <div
-                            className="bg-amber-400 h-full rounded-full"
-                            style={{ width: `${Math.min(100, (analysisReport.sum / 255) * 100)}%` }}
-                          />
-                        </div>
-                        <span className="text-[10px] text-slate-500 mt-1 block">역대 최빈 표준구간: 120 ~ 160</span>
-                      </div>
-
-                      {/* 지표 2: 홀짝 비율 */}
-                      <div className="bg-slate-900/80 border border-slate-800 rounded-xl p-4">
-                        <div className="flex items-center justify-between text-xs text-slate-400 mb-1">
-                          <span className="font-semibold">홀짝 비율 (Odd : Even)</span>
-                          <span className="text-blue-400 font-bold">{analysisReport.oddEvenScore} / 25점</span>
-                        </div>
-                        <div className="text-2xl font-black text-white">
-                          {analysisReport.oddCount} <span className="text-slate-500 text-lg font-normal">:</span> {analysisReport.evenCount}
-                        </div>
-                        <div className="text-xs text-slate-400 mt-1">
-                          홀수 {analysisReport.oddCount}개 / 짝수 {analysisReport.evenCount}개
-                        </div>
-                        <div className="flex gap-1 mt-2">
-                          {Array.from({ length: 6 }).map((_, i) => (
-                            <div
-                              key={i}
-                              className={`h-2 flex-1 rounded-sm ${
-                                i < analysisReport.oddCount ? 'bg-blue-500' : 'bg-rose-500'
-                              }`}
-                            />
-                          ))}
-                        </div>
-                        <span className="text-[10px] text-slate-500 mt-1 block">황금 최빈 비율: 3:3 (33%) 및 2:4/4:2 (48%)</span>
-                      </div>
-
-                      {/* 지표 3: 고저 비율 */}
-                      <div className="bg-slate-900/80 border border-slate-800 rounded-xl p-4">
-                        <div className="flex items-center justify-between text-xs text-slate-400 mb-1">
-                          <span className="font-semibold">고저 비율 (1~22 : 23~45)</span>
-                          <span className="text-emerald-400 font-bold">{analysisReport.lowHighScore} / 20점</span>
-                        </div>
-                        <div className="text-2xl font-black text-white">
-                          {analysisReport.lowCount} <span className="text-slate-500 text-lg font-normal">:</span> {analysisReport.highCount}
-                        </div>
-                        <div className="text-xs text-slate-400 mt-1">
-                          저번호(1~22) {analysisReport.lowCount}개 / 고번호(23~45) {analysisReport.highCount}개
-                        </div>
-                        <div className="flex gap-1 mt-2">
-                          {Array.from({ length: 6 }).map((_, i) => (
-                            <div
-                              key={i}
-                              className={`h-2 flex-1 rounded-sm ${
-                                i < analysisReport.lowCount ? 'bg-emerald-500' : 'bg-purple-500'
-                              }`}
-                            />
-                          ))}
-                        </div>
-                        <span className="text-[10px] text-slate-500 mt-1 block">저번호와 고번호가 고르게 분포할수록 유리</span>
-                      </div>
-
-                      {/* 지표 4: 연속 번호 & 끝수 */}
-                      <div className="bg-slate-900/80 border border-slate-800 rounded-xl p-4">
-                        <div className="flex items-center justify-between text-xs text-slate-400 mb-1">
-                          <span className="font-semibold">연속번호(연번) & 끝수</span>
-                          <span className="text-rose-400 font-bold">{analysisReport.consecutiveScore + analysisReport.lastDigitScore} / 25점</span>
-                        </div>
-                        <div className="text-sm font-bold text-white flex items-center gap-2 mt-1">
-                          <span>연번: {analysisReport.consecutivePairs}쌍</span>
-                          {analysisReport.consecutiveSets.length > 0 && (
-                            <span className="text-xs font-semibold text-rose-300 bg-rose-500/20 px-1.5 py-0.5 rounded">
-                              ({analysisReport.consecutiveSets.join(', ')})
-                            </span>
-                          )}
-                        </div>
-                        <div className="text-xs text-slate-400 mt-1">
-                          끝자리 고유 개수: <strong className="text-slate-200">{analysisReport.uniqueLastDigits}개</strong> (5~6개 권장)
-                        </div>
-                        <span className="text-[10px] text-slate-500 mt-3 block">역대 당첨의 53%는 연번이 딱 1쌍 포함됨</span>
-                      </div>
-                    </div>
-
-                    {/* 역대 당첨 이력 전수 시뮬레이션 매칭 결과 */}
-                    {historyMatchReport && (
-                      <div className="bg-slate-900/90 border border-slate-800 rounded-2xl p-5 shadow-xl">
-                        <div className="flex items-center justify-between mb-3">
-                          <div className="flex items-center gap-2">
-                            <Trophy className="w-4 h-4 text-amber-400" />
-                            <h4 className="text-sm font-bold text-white">역대 회차 시뮬레이션 대조 결과</h4>
-                          </div>
-                          <span className="text-xs font-semibold text-amber-300 bg-amber-500/10 px-2 py-0.5 rounded-full border border-amber-500/20">
-                            최고 기록: {historyMatchReport.bestRank}
+                      <div className="flex-1 text-center sm:text-left">
+                        <div className="flex flex-wrap items-center justify-center sm:justify-start gap-2">
+                          <span
+                            className={`px-3 py-1 rounded-full text-xs font-black border ${analysisReport.gradeColor}`}
+                          >
+                            {analysisReport.gradeEmoji} {analysisReport.grade}등급 조합
+                          </span>
+                          <span className="text-xs font-bold text-slate-400">
+                            역대 황금 통계 기준
                           </span>
                         </div>
 
-                        <div className="grid grid-cols-2 sm:grid-cols-5 gap-2 text-center my-3">
-                          <div className="bg-slate-950/60 p-2 rounded-xl border border-slate-800">
-                            <div className="text-[11px] text-slate-400 font-semibold">1등 (6개 일치)</div>
-                            <div className={`text-lg font-black ${historyMatchReport.firstRank.length > 0 ? 'text-amber-400' : 'text-slate-500'}`}>
-                              {historyMatchReport.firstRank.length}회
+                        <h3 className="text-lg sm:text-xl font-black text-slate-900 mt-2">
+                          {analysisReport.gradeDesc}
+                        </h3>
+
+                        {/* 핵심 요약 3개 뱃지 */}
+                        <div className="flex flex-wrap items-center justify-center sm:justify-start gap-2 mt-3">
+                          <span className="px-3 py-1 rounded-xl bg-amber-50 text-amber-800 border border-amber-200/70 text-xs font-extrabold">
+                            총합 <span className="font-num">{analysisReport.sum}</span>
+                          </span>
+                          <span className="px-3 py-1 rounded-xl bg-sky-50 text-sky-800 border border-sky-200/70 text-xs font-extrabold">
+                            홀짝 <span className="font-num">{analysisReport.oddEvenText}</span>
+                          </span>
+                          <span className="px-3 py-1 rounded-xl bg-emerald-50 text-emerald-800 border border-emerald-200/70 text-xs font-extrabold">
+                            고저 <span className="font-num">{analysisReport.lowCount}:{analysisReport.highCount}</span>
+                          </span>
+                        </div>
+                      </div>
+                    </div>
+
+                    {/* 2. 번호 총합 황금구간 시각화 슬라이더 카드 */}
+                    <div className="bg-white border border-slate-200/80 rounded-3xl p-5 shadow-[0_8px_28px_rgba(15,23,42,0.04)]">
+                      <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
+                        <div className="flex items-center gap-2">
+                          <span className="text-base">🎯</span>
+                          <h4 className="text-sm font-black text-slate-900">
+                            번호 총합 황금구간 위치
+                          </h4>
+                          <span className={`text-[11px] font-extrabold px-2.5 py-0.5 rounded-full ${analysisReport.sumBadgeColor}`}>
+                            {analysisReport.sumStatus}
+                          </span>
+                        </div>
+                        <span className="font-num text-sm font-black text-amber-600">
+                          {analysisReport.sumScore} / 30점
+                        </span>
+                      </div>
+
+                      {/* 황금구간 시각화 트랙 */}
+                      <div className="relative pt-7 pb-5">
+                        {/* 현재 내 총합 말풍선 핀 */}
+                        <div
+                          className="absolute top-0 -translate-x-1/2 transition-all duration-500 flex flex-col items-center"
+                          style={{ left: `${sumMarkerPercent}%` }}
+                        >
+                          <span className="font-num bg-slate-900 text-white text-xs font-black px-2.5 py-0.5 rounded-full shadow">
+                            내 합계 {analysisReport.sum}
+                          </span>
+                          <span className="w-0 h-0 border-l-4 border-r-4 border-t-4 border-l-transparent border-r-transparent border-t-slate-900" />
+                        </div>
+
+                        {/* 전체 구간 바 */}
+                        <div className="h-4 w-full bg-slate-100 rounded-full relative overflow-hidden border border-slate-200/70">
+                          {/* 황금구간 하이라이트 (120~160) */}
+                          <div
+                            className="absolute top-0 bottom-0 bg-gradient-to-r from-emerald-300 via-emerald-400 to-teal-400 rounded-full opacity-90"
+                            style={{
+                              left: `${goldenStartPercent}%`,
+                              width: `${goldenWidthPercent}%`,
+                            }}
+                          />
+                        </div>
+
+                        {/* 핀 점 */}
+                        <div
+                          className="absolute top-[26px] -translate-x-1/2 w-5 h-5 rounded-full bg-white border-[4px] border-slate-900 shadow-md transition-all duration-500"
+                          style={{ left: `${sumMarkerPercent}%` }}
+                        />
+
+                        {/* 눈금 라벨 */}
+                        <div className="flex justify-between text-[11px] font-bold text-slate-400 mt-2">
+                          <span>21 (최소)</span>
+                          <span className="text-emerald-600 font-extrabold">
+                            ✨ 황금구간 120 ~ 160 (당첨의 72%)
+                          </span>
+                          <span>255 (최대)</span>
+                        </div>
+                      </div>
+                    </div>
+
+                    {/* 3. 홀짝 & 고저 & 번호대 분포 & 연번/끝수 시각화 카드 그리드 */}
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                      {/* 홀짝 비율 카드 */}
+                      <div className="bg-white border border-slate-200/80 rounded-3xl p-4 sm:p-5 shadow-[0_6px_20px_rgba(15,23,42,0.04)]">
+                        <div className="flex items-center justify-between mb-2">
+                          <span className="text-xs font-extrabold text-slate-500">⚖️ 홀짝 밸런스</span>
+                          <span className="font-num text-xs font-black text-sky-600 bg-sky-50 px-2 py-0.5 rounded-full">
+                            {analysisReport.oddEvenScore}/25점
+                          </span>
+                        </div>
+                        <div className="flex items-baseline gap-2">
+                          <span className="font-num text-2xl font-black text-slate-900">
+                            홀 {analysisReport.oddCount} : 짝 {analysisReport.evenCount}
+                          </span>
+                        </div>
+                        <p className="text-xs font-bold text-slate-500 mt-1">
+                          {analysisReport.oddEvenComment}
+                        </p>
+                        {/* 6칸 컬러 비주얼 블록 */}
+                        <div className="grid grid-cols-6 gap-1.5 mt-3">
+                          {Array.from({ length: 6 }).map((_, i) => (
+                            <div
+                              key={i}
+                              className={`h-6 rounded-lg flex items-center justify-center text-[10px] font-black text-white shadow-xs ${
+                                i < analysisReport.oddCount ? 'bg-sky-500' : 'bg-rose-400'
+                              }`}
+                            >
+                              {i < analysisReport.oddCount ? '홀' : '짝'}
+                            </div>
+                          ))}
+                        </div>
+                      </div>
+
+                      {/* 고저 비율 카드 */}
+                      <div className="bg-white border border-slate-200/80 rounded-3xl p-4 sm:p-5 shadow-[0_6px_20px_rgba(15,23,42,0.04)]">
+                        <div className="flex items-center justify-between mb-2">
+                          <span className="text-xs font-extrabold text-slate-500">📊 낮은 수 : 높은 수</span>
+                          <span className="font-num text-xs font-black text-emerald-600 bg-emerald-50 px-2 py-0.5 rounded-full">
+                            {analysisReport.lowHighScore}/20점
+                          </span>
+                        </div>
+                        <div className="flex items-baseline gap-2">
+                          <span className="font-num text-2xl font-black text-slate-900">
+                            저 {analysisReport.lowCount} : 고 {analysisReport.highCount}
+                          </span>
+                        </div>
+                        <p className="text-xs font-bold text-slate-500 mt-1">
+                          {analysisReport.lowHighComment}
+                        </p>
+                        <div className="grid grid-cols-6 gap-1.5 mt-3">
+                          {Array.from({ length: 6 }).map((_, i) => (
+                            <div
+                              key={i}
+                              className={`h-6 rounded-lg flex items-center justify-center text-[10px] font-black text-white shadow-xs ${
+                                i < analysisReport.lowCount ? 'bg-emerald-500' : 'bg-violet-500'
+                              }`}
+                            >
+                              {i < analysisReport.lowCount ? '저' : '고'}
+                            </div>
+                          ))}
+                        </div>
+                      </div>
+
+                      {/* 번호대(색상별) 분포 미니 막대 차트 */}
+                      <div className="bg-white border border-slate-200/80 rounded-3xl p-4 sm:p-5 shadow-[0_6px_20px_rgba(15,23,42,0.04)]">
+                        <div className="flex items-center justify-between mb-3">
+                          <span className="text-xs font-extrabold text-slate-500">🎨 색상대별 분포</span>
+                          <span className="text-[11px] font-bold text-slate-400">골고루 퍼질수록 좋아요</span>
+                        </div>
+                        <div className="grid grid-cols-5 gap-2 items-end h-20 pt-2">
+                          {analysisReport.sections.map((sec) => {
+                            const heightPct = sec.count === 0 ? 12 : Math.min(100, (sec.count / 4) * 100);
+                            return (
+                              <div key={sec.label} className="flex flex-col items-center gap-1 h-full justify-end">
+                                <span className="font-num text-[11px] font-black text-slate-700">
+                                  {sec.count}개
+                                </span>
+                                <div className="w-full bg-slate-100 rounded-xl h-12 flex items-end overflow-hidden p-0.5">
+                                  <div
+                                    className={`w-full rounded-lg transition-all duration-500 ${
+                                      sec.count > 0 ? sec.color : 'bg-slate-200'
+                                    }`}
+                                    style={{ height: `${heightPct}%` }}
+                                  />
+                                </div>
+                                <span className="text-[10px] font-bold text-slate-500">{sec.label}</span>
+                              </div>
+                            );
+                          })}
+                        </div>
+                      </div>
+
+                      {/* 연속번호 & 끝자리 다양성 카드 */}
+                      <div className="bg-white border border-slate-200/80 rounded-3xl p-4 sm:p-5 shadow-[0_6px_20px_rgba(15,23,42,0.04)] flex flex-col justify-between">
+                        <div className="flex items-center justify-between mb-2">
+                          <span className="text-xs font-extrabold text-slate-500">🔗 연속번호 & 끝자리</span>
+                          <span className="font-num text-xs font-black text-rose-600 bg-rose-50 px-2 py-0.5 rounded-full">
+                            {analysisReport.consecutiveScore + analysisReport.lastDigitScore}/25점
+                          </span>
+                        </div>
+                        <div className="space-y-2 my-1">
+                          <div className="flex items-center justify-between bg-slate-50 rounded-2xl px-3 py-2">
+                            <span className="text-xs font-bold text-slate-500">연속된 번호</span>
+                            <div className="flex items-center gap-1.5">
+                              <span className="text-xs font-black text-slate-900">
+                                {analysisReport.consecutivePairs}쌍
+                              </span>
+                              {analysisReport.consecutiveSets.length > 0 && (
+                                <span className="text-[11px] font-extrabold text-rose-600 bg-rose-100 px-2 py-0.5 rounded-full">
+                                  {analysisReport.consecutiveSets.join(', ')}
+                                </span>
+                              )}
                             </div>
                           </div>
-                          <div className="bg-slate-950/60 p-2 rounded-xl border border-slate-800">
-                            <div className="text-[11px] text-slate-400 font-semibold">2등 (5개+B)</div>
-                            <div className={`text-lg font-black ${historyMatchReport.secondRank.length > 0 ? 'text-blue-400' : 'text-slate-500'}`}>
-                              {historyMatchReport.secondRank.length}회
+                          <div className="flex items-center justify-between bg-slate-50 rounded-2xl px-3 py-2">
+                            <span className="text-xs font-bold text-slate-500">서로 다른 끝자리</span>
+                            <span className="text-xs font-black text-slate-900">
+                              {analysisReport.uniqueLastDigits}개{' '}
+                              <span className="text-emerald-600 font-bold">
+                                ({analysisReport.uniqueLastDigits >= 5 ? '아주 다양해요!' : '보통'})
+                              </span>
+                            </span>
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+
+                    {/* 4. 역대 당첨 시뮬레이션 결과 카드 */}
+                    {historyMatchReport && (
+                      <div className="bg-white border border-slate-200/80 rounded-3xl p-5 shadow-[0_8px_28px_rgba(15,23,42,0.04)]">
+                        <div className="flex flex-wrap items-center justify-between gap-2 mb-4">
+                          <div className="flex items-center gap-2">
+                            <span className="w-8 h-8 rounded-2xl bg-amber-100 text-amber-600 flex items-center justify-center">
+                              <Trophy className="w-4 h-4" />
+                            </span>
+                            <div>
+                              <h4 className="text-sm font-black text-slate-900">
+                                만약 과거에 이 번호를 샀다면?
+                              </h4>
+                              <p className="text-[11px] text-slate-400 font-medium">
+                                최근 {historyData.length}개 회차와 바로 대조해 봤어요
+                              </p>
                             </div>
                           </div>
-                          <div className="bg-slate-950/60 p-2 rounded-xl border border-slate-800">
-                            <div className="text-[11px] text-slate-400 font-semibold">3등 (5개)</div>
-                            <div className={`text-lg font-black ${historyMatchReport.thirdRank.length > 0 ? 'text-emerald-400' : 'text-slate-500'}`}>
-                              {historyMatchReport.thirdRank.length}회
+                          <span className="text-xs font-black text-amber-800 bg-amber-100/90 px-3 py-1 rounded-full">
+                            {historyMatchReport.bestRank}
+                          </span>
+                        </div>
+
+                        <div className="grid grid-cols-5 gap-2 text-center">
+                          {[
+                            { label: '1등 🥇', count: historyMatchReport.firstRank.length, active: 'bg-amber-50 border-amber-300 text-amber-700' },
+                            { label: '2등 🥈', count: historyMatchReport.secondRank.length, active: 'bg-sky-50 border-sky-300 text-sky-700' },
+                            { label: '3등 🥉', count: historyMatchReport.thirdRank.length, active: 'bg-emerald-50 border-emerald-300 text-emerald-700' },
+                            { label: '4등 🎉', count: historyMatchReport.fourthRank.length, active: 'bg-violet-50 border-violet-300 text-violet-700' },
+                            { label: '5등 🍀', count: historyMatchReport.fifthRank.length, active: 'bg-rose-50 border-rose-300 text-rose-700' },
+                          ].map((rankBox) => (
+                            <div
+                              key={rankBox.label}
+                              className={`p-2.5 rounded-2xl border transition ${
+                                rankBox.count > 0
+                                  ? rankBox.active
+                                  : 'bg-slate-50/80 border-slate-100 text-slate-400'
+                              }`}
+                            >
+                              <div className="text-[11px] font-bold">{rankBox.label}</div>
+                              <div className="font-num text-lg sm:text-xl font-black mt-0.5">
+                                {rankBox.count}회
+                              </div>
                             </div>
-                          </div>
-                          <div className="bg-slate-950/60 p-2 rounded-xl border border-slate-800">
-                            <div className="text-[11px] text-slate-400 font-semibold">4등 (4개)</div>
-                            <div className={`text-lg font-black ${historyMatchReport.fourthRank.length > 0 ? 'text-indigo-400' : 'text-slate-500'}`}>
-                              {historyMatchReport.fourthRank.length}회
-                            </div>
-                          </div>
-                          <div className="col-span-2 sm:col-span-1 bg-slate-950/60 p-2 rounded-xl border border-slate-800">
-                            <div className="text-[11px] text-slate-400 font-semibold">5등 (3개)</div>
-                            <div className={`text-lg font-black ${historyMatchReport.fifthRank.length > 0 ? 'text-rose-400' : 'text-slate-500'}`}>
-                              {historyMatchReport.fifthRank.length}회
-                            </div>
-                          </div>
+                          ))}
                         </div>
 
                         {historyMatchReport.detailList.length > 0 ? (
@@ -1279,42 +1506,41 @@ export default function App() {
                             {historyMatchReport.detailList.map((match, idx) => (
                               <div
                                 key={idx}
-                                className="flex items-center justify-between p-2 rounded-lg bg-slate-950/40 border border-slate-800/80"
+                                className="flex items-center justify-between px-3 py-2 rounded-xl bg-slate-50 border border-slate-100"
                               >
-                                <span className="font-semibold text-slate-300">
-                                  제 {match.round}회 ({match.date})
+                                <span className="font-bold text-slate-700">
+                                  제 {match.round}회{' '}
+                                  <span className="text-slate-400 font-medium">({match.date})</span>
                                 </span>
                                 <div className="flex items-center gap-2">
-                                  <span className="text-slate-400">{match.matchCount}개 일치 {match.bonusMatched ? '+보너스' : ''}</span>
-                                  <span className={`px-2 py-0.5 rounded font-black text-[11px] ${
-                                    match.rank === 1 ? 'bg-amber-500/20 text-amber-300 border border-amber-500/30' :
-                                    match.rank === 2 ? 'bg-blue-500/20 text-blue-300 border border-blue-500/30' :
-                                    match.rank === 3 ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/30' :
-                                    match.rank === 4 ? 'bg-purple-500/20 text-purple-300 border border-purple-500/30' :
-                                    'bg-slate-700 text-slate-300'
-                                  }`}>
-                                    {match.rank}등 당첨
+                                  <span className="text-slate-500 font-medium">
+                                    {match.matchCount}개 일치{match.bonusMatched ? ' +보너스' : ''}
+                                  </span>
+                                  <span className="px-2 py-0.5 rounded-full font-black text-[11px] bg-amber-100 text-amber-800">
+                                    {match.rank}등
                                   </span>
                                 </div>
                               </div>
                             ))}
                           </div>
                         ) : (
-                          <div className="text-xs text-slate-500 text-center py-2">
-                            주요 45개 회차 중 5등(3개 번호 일치) 이상 기록이 없는 고유한 신규 번호대 조합입니다.
+                          <div className="mt-3 text-xs font-medium text-slate-500 bg-slate-50 rounded-2xl py-2.5 text-center">
+                            최근 {historyData.length}개 회차에서 5등 이상 당첨 이력이 없는 따끈따끈한 신규 조합이에요! ✨
                           </div>
                         )}
                       </div>
                     )}
                   </>
                 ) : (
-                  <div className="bg-slate-900/60 border border-slate-800/80 rounded-2xl p-10 text-center flex flex-col items-center justify-center min-h-[300px]">
-                    <div className="w-14 h-14 rounded-full bg-slate-800 flex items-center justify-center mb-3">
-                      <Sliders className="w-6 h-6 text-slate-500" />
+                  <div className="bg-white border-2 border-dashed border-amber-200 rounded-3xl p-10 text-center flex flex-col items-center justify-center min-h-[360px]">
+                    <div className="w-16 h-16 rounded-3xl bg-amber-100 text-3xl flex items-center justify-center mb-3 shadow-sm">
+                      🎯
                     </div>
-                    <h3 className="text-base font-bold text-slate-300">번호를 6개 선택해주세요</h3>
-                    <p className="text-xs text-slate-500 max-w-sm mt-1">
-                      좌측 로또 용지에서 번호를 직접 마킹하거나 [반자동 채우기] 또는 [전체 랜덤 생성]을 눌러보세요.
+                    <h3 className="text-lg font-black text-slate-900">
+                      번호를 6개 채워주세요!
+                    </h3>
+                    <p className="text-sm text-slate-500 max-w-sm mt-1.5 leading-relaxed">
+                      왼쪽 마킹판에서 마음에 드는 숫자를 누르거나, 상단의 <strong>[반자동 채우기]</strong> · <strong>[완전 랜덤]</strong> 버튼을 꾹 눌러보세요.
                     </p>
                   </div>
                 )}
@@ -1324,36 +1550,34 @@ export default function App() {
         )}
 
         {/* ========================================================
-            TAB 2: 확률 기반 AI 번호 추천기
+            TAB 2: AI 번호 뽑기 (확률 기반 추천기)
            ======================================================== */}
         {activeTab === 'recommend' && (
           <div className="space-y-6">
-            {/* 알고리즘 설정 컨트롤 패널 */}
-            <div className="bg-slate-900/90 border border-slate-800 rounded-2xl p-5 shadow-xl">
+            {/* 전략 선택 컨트롤 카드 */}
+            <div className="bg-white border border-sky-100 rounded-3xl p-5 sm:p-6 shadow-[0_10px_30px_rgba(14,165,233,0.07)]">
               <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-5">
                 <div>
-                  <div className="flex items-center gap-2">
-                    <span className="text-xs font-semibold text-blue-400 bg-blue-400/10 px-2 py-0.5 rounded-md border border-blue-400/20">
-                      확률 엔진 추천
-                    </span>
-                    <h2 className="text-xl font-bold text-white">4가지 통계 알고리즘 기반 생성기</h2>
+                  <div className="inline-flex items-center gap-1.5 text-xs font-extrabold text-sky-600 bg-sky-50 px-3 py-1 rounded-full border border-sky-100 mb-1.5">
+                    <span>✨</span>
+                    <span>맞춤 행운 뽑기</span>
                   </div>
-                  <p className="text-xs md:text-sm text-slate-400 mt-1">
-                    취향과 전략에 맞는 필터 알고리즘을 선택하고 1~5게임을 생성할 수 있습니다.
-                  </p>
+                  <h2 className="text-xl sm:text-2xl font-black text-slate-900">
+                    원하는 스타일로 행운 번호를 뽑아보세요!
+                  </h2>
                 </div>
 
                 {/* 게임 수량 선택 */}
-                <div className="flex items-center gap-3 bg-slate-950 p-2 rounded-xl border border-slate-800">
-                  <span className="text-xs text-slate-400 font-semibold pl-1">생성 세트:</span>
-                  {[1, 3, 5].map(cnt => (
+                <div className="flex items-center gap-1.5 bg-slate-100 p-1.5 rounded-2xl self-start md:self-auto">
+                  <span className="text-xs text-slate-500 font-bold px-2">게임 수</span>
+                  {[1, 3, 5].map((cnt) => (
                     <button
                       key={cnt}
                       onClick={() => setGameCount(cnt)}
-                      className={`px-3 py-1 text-xs font-bold rounded-lg transition ${
+                      className={`px-3.5 py-1.5 text-xs font-black rounded-xl transition ${
                         gameCount === cnt
-                          ? 'bg-blue-600 text-white shadow'
-                          : 'text-slate-400 hover:text-white hover:bg-slate-800'
+                          ? 'bg-sky-500 text-white shadow-sm'
+                          : 'text-slate-600 hover:bg-white'
                       }`}
                     >
                       {cnt}게임
@@ -1362,174 +1586,161 @@ export default function App() {
                 </div>
               </div>
 
-              {/* 4가지 알고리즘 선택 카드 */}
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
-                {/* 1. 밸런스 황금비율 */}
-                <div
-                  onClick={() => setRecommendAlgorithm('balanced')}
-                  className={`cursor-pointer p-4 rounded-xl border transition-all ${
-                    recommendAlgorithm === 'balanced'
-                      ? 'bg-blue-600/15 border-blue-500 shadow-lg shadow-blue-500/10'
-                      : 'bg-slate-950/60 border-slate-800 hover:border-slate-700'
-                  }`}
-                >
-                  <div className="flex items-center justify-between mb-2">
-                    <Scale className={`w-5 h-5 ${recommendAlgorithm === 'balanced' ? 'text-blue-400' : 'text-slate-500'}`} />
-                    {recommendAlgorithm === 'balanced' && (
-                      <span className="text-[10px] font-bold text-blue-300 bg-blue-500/20 px-1.5 py-0.5 rounded">선택됨</span>
-                    )}
-                  </div>
-                  <h4 className="text-sm font-bold text-white">밸런스 추천 (황금비율)</h4>
-                  <p className="text-xs text-slate-400 mt-1">
-                    총합 120~160, 홀짝 3:3 또는 4:2, 연번 1쌍 이하를 철저히 검증하여 생성
-                  </p>
-                </div>
-
-                {/* 2. 핫 넘버 (빈도 가중치) */}
-                <div
-                  onClick={() => setRecommendAlgorithm('hot')}
-                  className={`cursor-pointer p-4 rounded-xl border transition-all ${
-                    recommendAlgorithm === 'hot'
-                      ? 'bg-rose-600/15 border-rose-500 shadow-lg shadow-rose-500/10'
-                      : 'bg-slate-950/60 border-slate-800 hover:border-slate-700'
-                  }`}
-                >
-                  <div className="flex items-center justify-between mb-2">
-                    <Flame className={`w-5 h-5 ${recommendAlgorithm === 'hot' ? 'text-rose-400' : 'text-slate-500'}`} />
-                    {recommendAlgorithm === 'hot' && (
-                      <span className="text-[10px] font-bold text-rose-300 bg-rose-500/20 px-1.5 py-0.5 rounded">선택됨</span>
-                    )}
-                  </div>
-                  <h4 className="text-sm font-bold text-white">핫 넘버 (다빈도 가중치)</h4>
-                  <p className="text-xs text-slate-400 mt-1">
-                    역대 통산 및 최근 회차에서 가장 자주 당첨된 상위 번호들에 룰렛 가중치 부여
-                  </p>
-                </div>
-
-                {/* 3. 콜드 넘버 (장기 미출현 회귀) */}
-                <div
-                  onClick={() => setRecommendAlgorithm('cold')}
-                  className={`cursor-pointer p-4 rounded-xl border transition-all ${
-                    recommendAlgorithm === 'cold'
-                      ? 'bg-cyan-600/15 border-cyan-500 shadow-lg shadow-cyan-500/10'
-                      : 'bg-slate-950/60 border-slate-800 hover:border-slate-700'
-                  }`}
-                >
-                  <div className="flex items-center justify-between mb-2">
-                    <Snowflake className={`w-5 h-5 ${recommendAlgorithm === 'cold' ? 'text-cyan-400' : 'text-slate-500'}`} />
-                    {recommendAlgorithm === 'cold' && (
-                      <span className="text-[10px] font-bold text-cyan-300 bg-cyan-500/20 px-1.5 py-0.5 rounded">선택됨</span>
-                    )}
-                  </div>
-                  <h4 className="text-sm font-bold text-white">콜드 넘버 (미출현 회귀)</h4>
-                  <p className="text-xs text-slate-400 mt-1">
-                    최근 10회 이상 미출현했거나 역대 최저 출현으로 회귀 가능성이 점쳐지는 번호 조합
-                  </p>
-                </div>
-
-                {/* 4. AI 스마트 종합 */}
-                <div
-                  onClick={() => setRecommendAlgorithm('smart')}
-                  className={`cursor-pointer p-4 rounded-xl border transition-all ${
-                    recommendAlgorithm === 'smart'
-                      ? 'bg-purple-600/15 border-purple-500 shadow-lg shadow-purple-500/10'
-                      : 'bg-slate-950/60 border-slate-800 hover:border-slate-700'
-                  }`}
-                >
-                  <div className="flex items-center justify-between mb-2">
-                    <Cpu className={`w-5 h-5 ${recommendAlgorithm === 'smart' ? 'text-purple-400' : 'text-slate-500'}`} />
-                    {recommendAlgorithm === 'smart' && (
-                      <span className="text-[10px] font-bold text-purple-300 bg-purple-500/20 px-1.5 py-0.5 rounded">선택됨</span>
-                    )}
-                  </div>
-                  <h4 className="text-sm font-bold text-white">AI 스마트 혼합</h4>
-                  <p className="text-xs text-slate-400 mt-1">
-                    핫 3개 + 콜드 2개 + 밸런스 1개를 혼합 배분하고 번호대 균등 분산 필터 적용
-                  </p>
-                </div>
+              {/* 4가지 전략 선택 카드 */}
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
+                {[
+                  {
+                    id: 'balanced',
+                    icon: Scale,
+                    title: '황금비율 밸런스',
+                    badge: '인기 1위',
+                    desc: '총합 120~160, 홀짝 균형을 꼼꼼히 맞춘 정석 추천',
+                    activeBg: 'bg-sky-50 border-sky-400 ring-2 ring-sky-200',
+                    iconBg: 'bg-sky-100 text-sky-600',
+                  },
+                  {
+                    id: 'hot',
+                    icon: Flame,
+                    title: '대세 핫 넘버',
+                    badge: '기세 몰이',
+                    desc: '역대와 최근 회차에서 자주 얼굴을 비춘 인기 공 위주',
+                    activeBg: 'bg-rose-50 border-rose-400 ring-2 ring-rose-200',
+                    iconBg: 'bg-rose-100 text-rose-600',
+                  },
+                  {
+                    id: 'cold',
+                    icon: Snowflake,
+                    title: '반전 콜드 넘버',
+                    badge: '숨은 진주',
+                    desc: '요즘 뜸했던 미출현 번호들의 깜짝 등장을 노리는 전략',
+                    activeBg: 'bg-cyan-50 border-cyan-400 ring-2 ring-cyan-200',
+                    iconBg: 'bg-cyan-100 text-cyan-600',
+                  },
+                  {
+                    id: 'smart',
+                    icon: Cpu,
+                    title: 'AI 스마트 믹스',
+                    badge: '밸런스 조합',
+                    desc: '핫 넘버 3개 + 콜드 넘버 2개 + 행운 1개를 조화롭게 배합',
+                    activeBg: 'bg-violet-50 border-violet-400 ring-2 ring-violet-200',
+                    iconBg: 'bg-violet-100 text-violet-600',
+                  },
+                ].map((strat) => {
+                  const IconComp = strat.icon;
+                  const isActive = recommendAlgorithm === strat.id;
+                  return (
+                    <button
+                      key={strat.id}
+                      onClick={() => setRecommendAlgorithm(strat.id)}
+                      className={`text-left p-4 rounded-2xl border-2 transition-all active:scale-[0.98] ${
+                        isActive
+                          ? strat.activeBg
+                          : 'bg-slate-50/70 border-slate-100 hover:border-slate-300 hover:bg-white'
+                      }`}
+                    >
+                      <div className="flex items-center justify-between mb-2.5">
+                        <span className={`w-9 h-9 rounded-xl flex items-center justify-center ${strat.iconBg}`}>
+                          <IconComp className="w-5 h-5" />
+                        </span>
+                        <span
+                          className={`text-[10px] font-extrabold px-2 py-0.5 rounded-full ${
+                            isActive ? 'bg-slate-900 text-white' : 'bg-white text-slate-500 border border-slate-200'
+                          }`}
+                        >
+                          {isActive ? '선택됨 ✓' : strat.badge}
+                        </span>
+                      </div>
+                      <h4 className="text-sm font-black text-slate-900">{strat.title}</h4>
+                      <p className="text-xs text-slate-500 mt-1 leading-relaxed">{strat.desc}</p>
+                    </button>
+                  );
+                })}
               </div>
 
-              {/* 생성 실행 버튼 */}
-              <div className="mt-5 flex justify-center">
+              {/* 생성 실행 CTA 버튼 */}
+              <div className="mt-6 flex justify-center">
                 <button
                   onClick={handleGenerateRecommendation}
                   disabled={isGenerating}
-                  className="w-full sm:w-auto px-8 py-3.5 bg-gradient-to-r from-blue-600 via-indigo-600 to-purple-600 hover:from-blue-500 hover:to-purple-500 text-white font-extrabold text-sm md:text-base rounded-xl shadow-xl shadow-blue-600/25 flex items-center justify-center gap-2 transition-all transform active:scale-95 disabled:opacity-50"
+                  className="w-full sm:w-auto px-8 py-4 bg-gradient-to-r from-sky-500 via-blue-500 to-indigo-500 hover:brightness-105 text-white font-black text-sm sm:text-base rounded-2xl shadow-lg shadow-sky-300/60 flex items-center justify-center gap-2 transition-all active:scale-95 disabled:opacity-50"
                 >
                   <Sparkles className={`w-5 h-5 ${isGenerating ? 'animate-spin' : ''}`} />
-                  <span>{isGenerating ? '통계 시뮬레이션 추출 중...' : `선택 알고리즘으로 ${gameCount}게임 즉시 추천받기`}</span>
+                  <span>
+                    {isGenerating
+                      ? '행운의 공을 굴리는 중이에요...'
+                      : `🎰 선택한 전략으로 ${gameCount}게임 바로 뽑기!`}
+                  </span>
                 </button>
               </div>
             </div>
 
-            {/* 추천 생성 결과 리스트 */}
+            {/* 생성된 로또 티켓 카드 리스트 */}
             <div className="space-y-3">
-              <div className="flex items-center justify-between">
-                <h3 className="text-sm font-bold text-slate-300 flex items-center gap-2">
-                  <CheckCircle2 className="w-4 h-4 text-emerald-400" />
-                  생성된 추천 조합 목록
+              <div className="flex items-center justify-between px-1">
+                <h3 className="text-base font-black text-slate-900 flex items-center gap-2">
+                  <CheckCircle2 className="w-5 h-5 text-emerald-500" />
+                  뽑아낸 행운 티켓
                 </h3>
-                <span className="text-xs text-slate-500">
-                  각 게임의 분석 점수와 역대 최고 당첨 이력을 함께 제공합니다.
+                <span className="text-xs font-semibold text-slate-400">
+                  마음에 드는 조합은 분석기로 보내 자세히 보세요!
                 </span>
               </div>
 
               {generatedGames.map((game, index) => {
                 const gameAnalysis = calculateLottoAnalysis(game);
-                const gameMatch = matchAgainstHistory(game, historyData);
 
                 return (
                   <div
                     key={index}
-                    className="bg-slate-900/90 border border-slate-800 hover:border-slate-700/80 rounded-2xl p-4 md:p-5 shadow-lg transition-all flex flex-col lg:flex-row lg:items-center justify-between gap-4"
+                    className="bg-white border border-slate-200/80 hover:border-sky-300 rounded-3xl p-4 sm:p-5 shadow-[0_6px_22px_rgba(15,23,42,0.04)] transition-all flex flex-col lg:flex-row lg:items-center justify-between gap-4"
                   >
                     <div className="flex flex-col sm:flex-row sm:items-center gap-4">
-                      {/* 게임 라벨 */}
+                      {/* 게임 알파벳 티켓 라벨 */}
                       <div className="flex items-center gap-2">
-                        <span className="w-7 h-7 rounded-lg bg-slate-800 text-slate-300 font-black text-xs flex items-center justify-center border border-slate-700">
+                        <span className="font-num w-9 h-9 rounded-2xl bg-gradient-to-br from-sky-100 to-indigo-100 text-indigo-700 font-black text-sm flex items-center justify-center border border-indigo-200/70">
                           {String.fromCharCode(65 + index)}
                         </span>
-                        <span className="text-xs font-semibold text-slate-400 sm:hidden">게임</span>
+                        <span className="text-xs font-bold text-slate-500 sm:hidden">게임</span>
                       </div>
 
-                      {/* 6개 로또 볼 렌더링 */}
+                      {/* 6개 로또 볼 */}
                       <div className="flex items-center gap-2 flex-wrap">
-                        {game.map(num => (
+                        {game.map((num) => (
                           <LottoBall key={num} number={num} size="md" />
                         ))}
                       </div>
 
-                      {/* 간이 통계 요약 태그 */}
+                      {/* 한눈에 보는 미니 요약 칩 */}
                       {gameAnalysis && (
-                        <div className="flex items-center gap-2 flex-wrap text-[11px]">
-                          <span className="bg-slate-800 text-slate-300 px-2 py-0.5 rounded border border-slate-700">
-                            합: <strong>{gameAnalysis.sum}</strong>
+                        <div className="flex items-center gap-1.5 flex-wrap text-xs">
+                          <span className="bg-slate-100 text-slate-700 px-2.5 py-1 rounded-xl font-bold">
+                            합 <span className="font-num font-black">{gameAnalysis.sum}</span>
                           </span>
-                          <span className="bg-slate-800 text-slate-300 px-2 py-0.5 rounded border border-slate-700">
-                            홀짝: <strong>{gameAnalysis.oddEvenText}</strong>
+                          <span className="bg-slate-100 text-slate-700 px-2.5 py-1 rounded-xl font-bold">
+                            홀짝 <span className="font-num font-black">{gameAnalysis.oddEvenText}</span>
                           </span>
-                          <span className={`px-2 py-0.5 rounded font-black border ${gameAnalysis.gradeColor}`}>
-                            적합도 {gameAnalysis.totalScore}점 ({gameAnalysis.grade})
+                          <span className={`px-2.5 py-1 rounded-xl font-black border ${gameAnalysis.gradeColor}`}>
+                            {gameAnalysis.gradeEmoji} {gameAnalysis.totalScore}점 ({gameAnalysis.grade})
                           </span>
                         </div>
                       )}
                     </div>
 
-                    {/* 액션 버튼들 */}
+                    {/* 액션 버튼 */}
                     <div className="flex items-center gap-2 self-end lg:self-center">
                       <button
                         onClick={() => copyToClipboard(game, `게임 ${String.fromCharCode(65 + index)}`)}
-                        className="px-3 py-1.5 bg-slate-800 hover:bg-slate-750 text-slate-300 text-xs font-semibold rounded-lg border border-slate-700 flex items-center gap-1.5 transition"
+                        className="px-3.5 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-extrabold rounded-xl flex items-center gap-1.5 transition"
                       >
-                        <Copy className="w-3.5 h-3.5 text-slate-400" />
+                        <Copy className="w-3.5 h-3.5" />
                         <span>복사</span>
                       </button>
                       <button
                         onClick={() => loadIntoAnalyzer(game)}
-                        className="px-3 py-1.5 bg-amber-500/20 hover:bg-amber-500/30 text-amber-300 text-xs font-semibold rounded-lg border border-amber-500/30 flex items-center gap-1.5 transition"
+                        className="px-3.5 py-2 bg-amber-100 hover:bg-amber-200 text-amber-900 text-xs font-black rounded-xl flex items-center gap-1.5 transition"
                       >
-                        <ArrowRight className="w-3.5 h-3.5 text-amber-400" />
-                        <span>내 분석기로 가져가기</span>
+                        <span>분석기로 보내기</span>
+                        <ArrowRight className="w-3.5 h-3.5" />
                       </button>
                     </div>
                   </div>
@@ -1540,61 +1751,64 @@ export default function App() {
         )}
 
         {/* ========================================================
-            TAB 3: 역대 로또 번호 히스토리 & 데이터 뷰어
+            TAB 3: 역대 로또 당첨번호 히스토리
            ======================================================== */}
         {activeTab === 'history' && (
           <div className="space-y-6">
-            {/* 검색 및 필터 바 */}
-            <div className="bg-slate-900/90 border border-slate-800 rounded-2xl p-5 shadow-xl">
+            {/* 검색 및 빠른 번호 필터 카드 */}
+            <div className="bg-white border border-emerald-100 rounded-3xl p-5 sm:p-6 shadow-[0_10px_30px_rgba(16,185,129,0.06)]">
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                 <div>
-                  <h2 className="text-xl font-bold text-white flex items-center gap-2">
-                    <History className="w-5 h-5 text-emerald-400" />
-                    역대 당첨 번호 히스토리
+                  <div className="inline-flex items-center gap-1.5 text-xs font-extrabold text-emerald-700 bg-emerald-50 px-3 py-1 rounded-full border border-emerald-100 mb-1.5">
+                    <span>📅</span>
+                    <span>동행복권 공식 기록</span>
+                  </div>
+                  <h2 className="text-xl sm:text-2xl font-black text-slate-900">
+                    역대 당첨 번호 모아보기
                   </h2>
-                  <p className="text-xs md:text-sm text-slate-400 mt-1">
-                    동행복권 공인 최신 회차 데이터셋({historyData.length}회차 수록, 최신 {historyData[0]?.round || 1140}회)과 각 회차별 총합, 홀짝, 고저 태그를 실시간 확인하세요.
+                  <p className="text-xs sm:text-sm text-slate-500 mt-1">
+                    총 <strong className="text-emerald-600">{historyData.length}개 회차</strong>(최신 {historyData[0]?.round || 1140}회) 수록 · 공을 클릭하면 해당 번호가 나온 회차만 모아봐요!
                   </p>
                 </div>
 
-                {/* 회차 번호 검색 & 볼 필터 리셋 */}
-                <div className="flex items-center gap-3">
+                {/* 회차 번호 검색창 */}
+                <div className="flex items-center gap-2">
                   <div className="relative">
-                    <Search className="w-4 h-4 text-slate-500 absolute left-3 top-1/2 -translate-y-1/2" />
+                    <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
                     <input
                       type="text"
-                      placeholder="회차 번호 검색 (예: 1140)"
+                      placeholder="회차 검색 (예: 1140)"
                       value={searchRound}
                       onChange={(e) => setSearchRound(e.target.value)}
-                      className="bg-slate-950 border border-slate-800 rounded-xl pl-9 pr-3 py-1.5 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-emerald-500"
+                      className="bg-slate-50 border border-slate-200 rounded-2xl pl-9 pr-3.5 py-2 text-xs font-bold text-slate-800 placeholder-slate-400 focus:outline-none focus:border-emerald-400 focus:bg-white"
                     />
                   </div>
                   {filterBall !== null && (
                     <button
                       onClick={() => setFilterBall(null)}
-                      className="flex items-center gap-1 text-xs bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 px-2.5 py-1.5 rounded-xl hover:bg-emerald-500/30"
+                      className="flex items-center gap-1 text-xs font-extrabold bg-emerald-100 text-emerald-800 px-3 py-2 rounded-2xl hover:bg-emerald-200 transition"
                     >
-                      <span>{filterBall}번 필터 해제</span>
+                      <span>{filterBall}번 해제</span>
                       <RotateCcw className="w-3 h-3" />
                     </button>
                   )}
                 </div>
               </div>
 
-              {/* 특정 번호 포함 필터링 칩들 */}
-              <div className="mt-4 pt-3 border-t border-slate-800 flex items-center gap-2 overflow-x-auto pb-1 text-xs">
-                <span className="text-slate-400 font-semibold shrink-0 flex items-center gap-1">
-                  <Filter className="w-3.5 h-3.5" />
-                  포함 번호 필터:
+              {/* 자주 찾는 번호 빠른 필터 칩 */}
+              <div className="mt-4 pt-3.5 border-t border-slate-100 flex items-center gap-2 overflow-x-auto pb-1 text-xs">
+                <span className="text-slate-500 font-extrabold shrink-0 flex items-center gap-1">
+                  <Filter className="w-3.5 h-3.5 text-emerald-500" />
+                  번호 필터:
                 </span>
-                {[7, 12, 14, 19, 21, 28, 33, 34, 40, 45].map(b => (
+                {[7, 12, 14, 19, 21, 28, 33, 34, 40, 45].map((b) => (
                   <button
                     key={b}
                     onClick={() => setFilterBall(filterBall === b ? null : b)}
-                    className={`shrink-0 px-2 py-0.5 rounded-full font-bold transition ${
+                    className={`font-num shrink-0 px-3 py-1 rounded-full font-extrabold transition ${
                       filterBall === b
-                        ? 'bg-emerald-500 text-slate-950 shadow'
-                        : 'bg-slate-800 text-slate-300 hover:bg-slate-700'
+                        ? 'bg-emerald-500 text-white shadow-sm'
+                        : 'bg-slate-100 text-slate-600 hover:bg-emerald-50 hover:text-emerald-700'
                     }`}
                   >
                     {b}번
@@ -1603,43 +1817,45 @@ export default function App() {
               </div>
             </div>
 
-            {/* 히스토리 테이블 / 리스트 */}
+            {/* 히스토리 카드 리스트 */}
             <div className="space-y-3">
               {filteredHistory.length === 0 ? (
-                <div className="bg-slate-900/60 border border-slate-800 rounded-2xl p-12 text-center text-slate-500 text-sm">
-                  검색 조건에 일치하는 회차 기록이 없습니다.
+                <div className="bg-white border border-slate-200 rounded-3xl p-12 text-center text-slate-500 text-sm font-bold">
+                  조건에 맞는 회차가 아직 없어요 😅 다른 번호로 검색해 보세요!
                 </div>
               ) : (
-                filteredHistory.map(item => {
+                filteredHistory.map((item) => {
                   const sum = item.numbers.reduce((a, b) => a + b, 0);
-                  const odd = item.numbers.filter(n => n % 2 !== 0).length;
+                  const odd = item.numbers.filter((n) => n % 2 !== 0).length;
                   const even = 6 - odd;
-                  const low = item.numbers.filter(n => n <= 22).length;
+                  const low = item.numbers.filter((n) => n <= 22).length;
                   const high = 6 - low;
 
                   return (
                     <div
                       key={item.round}
-                      className="bg-slate-900/80 border border-slate-800/90 rounded-2xl p-4 sm:p-5 shadow-lg flex flex-col lg:flex-row lg:items-center justify-between gap-4"
+                      className="bg-white border border-slate-200/80 hover:border-emerald-300 rounded-3xl p-4 sm:p-5 shadow-[0_6px_20px_rgba(15,23,42,0.03)] transition flex flex-col lg:flex-row lg:items-center justify-between gap-4"
                     >
                       {/* 회차 및 날짜 */}
-                      <div className="flex items-center gap-3">
-                        <div className="bg-slate-950 px-3 py-1.5 rounded-xl border border-slate-800 text-center min-w-[76px]">
-                          <span className="text-xs text-slate-400 font-semibold block">제</span>
-                          <span className="text-base font-black text-amber-400">{item.round}</span>
-                          <span className="text-xs text-slate-400 font-semibold block">회</span>
+                      <div className="flex items-center gap-3.5">
+                        <div className="bg-emerald-50 border border-emerald-200/70 px-3.5 py-2 rounded-2xl text-center min-w-[78px]">
+                          <span className="text-[10px] text-emerald-700 font-bold block">제</span>
+                          <span className="font-num text-lg font-black text-emerald-700 leading-tight">
+                            {item.round}
+                          </span>
+                          <span className="text-[10px] text-emerald-700 font-bold block">회차</span>
                         </div>
                         <div>
-                          <div className="text-xs text-slate-400 font-medium">{item.date} 추첨</div>
-                          <div className="flex items-center gap-1.5 mt-1 flex-wrap text-[11px]">
-                            <span className="bg-slate-800/80 text-slate-300 px-2 py-0.5 rounded border border-slate-750">
-                              합계: <strong>{sum}</strong>
+                          <div className="text-xs text-slate-500 font-bold">{item.date} 추첨</div>
+                          <div className="flex items-center gap-1.5 mt-1.5 flex-wrap text-[11px]">
+                            <span className="bg-amber-50 text-amber-800 px-2 py-0.5 rounded-lg font-bold">
+                              합 <strong className="font-num">{sum}</strong>
                             </span>
-                            <span className="bg-slate-800/80 text-slate-300 px-2 py-0.5 rounded border border-slate-750">
-                              홀짝: <strong>{odd}:{even}</strong>
+                            <span className="bg-sky-50 text-sky-800 px-2 py-0.5 rounded-lg font-bold">
+                              홀짝 <strong className="font-num">{odd}:{even}</strong>
                             </span>
-                            <span className="bg-slate-800/80 text-slate-300 px-2 py-0.5 rounded border border-slate-750">
-                              고저: <strong>{low}:{high}</strong>
+                            <span className="bg-violet-50 text-violet-800 px-2 py-0.5 rounded-lg font-bold">
+                              고저 <strong className="font-num">{low}:{high}</strong>
                             </span>
                           </div>
                         </div>
@@ -1647,33 +1863,33 @@ export default function App() {
 
                       {/* 당첨 번호 6개 + 보너스 번호 */}
                       <div className="flex items-center gap-2 flex-wrap">
-                        {item.numbers.map(num => (
-                          <div
+                        {item.numbers.map((num) => (
+                          <button
                             key={num}
                             onClick={() => setFilterBall(num)}
-                            className="cursor-pointer"
-                            title={`클릭 시 ${num}번 포함 회차만 필터링`}
+                            className="cursor-pointer focus:outline-none"
+                            title={`${num}번 포함 회차만 보기`}
                           >
                             <LottoBall number={num} size="md" />
-                          </div>
+                          </button>
                         ))}
-                        <div className="text-slate-500 font-bold px-1">+</div>
-                        <div
+                        <span className="text-slate-400 font-black px-1 text-base">+</span>
+                        <button
                           onClick={() => setFilterBall(item.bonus)}
-                          className="cursor-pointer"
-                          title={`보너스 번호 (${item.bonus})`}
+                          className="cursor-pointer focus:outline-none"
+                          title={`보너스 번호 ${item.bonus}번`}
                         >
                           <LottoBall number={item.bonus} size="md" isBonus={true} />
-                        </div>
+                        </button>
                       </div>
 
                       {/* 내 분석기로 불러오기 */}
                       <button
                         onClick={() => loadIntoAnalyzer(item.numbers)}
-                        className="self-end lg:self-center px-3 py-1.5 bg-slate-800 hover:bg-slate-700 text-xs font-semibold text-slate-300 rounded-xl border border-slate-700 flex items-center gap-1.5 transition"
+                        className="self-end lg:self-center px-3.5 py-2 bg-slate-100 hover:bg-emerald-100 hover:text-emerald-800 text-xs font-extrabold text-slate-700 rounded-xl flex items-center gap-1.5 transition"
                       >
                         <span>이 번호 분석</span>
-                        <ArrowRight className="w-3.5 h-3.5 text-emerald-400" />
+                        <ArrowRight className="w-3.5 h-3.5" />
                       </button>
                     </div>
                   );
@@ -1684,181 +1900,220 @@ export default function App() {
         )}
 
         {/* ========================================================
-            TAB 4: 1~45 번호별 통계 & 차트
+            TAB 4: 1~45 번호별 통계 & 시각화 차트
            ======================================================== */}
         {activeTab === 'stats' && (
           <div className="space-y-6">
-            {/* 상단 Top 5 / Bottom 5 요약 카드 */}
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              
-              {/* 역대 최다 출현 Top 5 */}
-              <div className="bg-slate-900/90 border border-slate-800 rounded-2xl p-5 shadow-xl">
+            {/* 상단 Hot Top 5 / Cold Bottom 5 포디엄 카드 */}
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+              {/* 최다 출현 Top 5 */}
+              <div className="bg-gradient-to-br from-white via-rose-50/40 to-amber-50/50 border border-rose-200/70 rounded-3xl p-5 sm:p-6 shadow-[0_8px_28px_rgba(244,63,94,0.06)]">
                 <div className="flex items-center justify-between mb-4">
                   <div className="flex items-center gap-2">
-                    <Flame className="w-5 h-5 text-rose-400" />
-                    <h3 className="text-base font-bold text-white">역대 최다 출현 번호 (Top 5)</h3>
+                    <span className="w-8 h-8 rounded-2xl bg-rose-100 text-rose-500 flex items-center justify-center">
+                      <Flame className="w-5 h-5" />
+                    </span>
+                    <div>
+                      <h3 className="text-base font-black text-slate-900">가장 많이 나온 단골 번호</h3>
+                      <p className="text-[11px] font-semibold text-slate-400">역대 최다 출현 TOP 5</p>
+                    </div>
                   </div>
-                  <span className="text-[11px] text-rose-300 bg-rose-500/10 px-2 py-0.5 rounded-full border border-rose-500/20">
-                    Hot Numbers
+                  <span className="text-[11px] font-black text-rose-600 bg-rose-100 px-2.5 py-1 rounded-full">
+                    🔥 HOT 5
                   </span>
                 </div>
-                <div className="grid grid-cols-5 gap-2 text-center">
+
+                <div className="grid grid-cols-5 gap-2 text-center items-end">
                   {top5Balls.map((item, idx) => (
-                    <div key={item.num} className="bg-slate-950/70 p-2.5 rounded-xl border border-slate-800">
-                      <div className="text-[10px] font-bold text-amber-400 mb-1">{idx + 1}위</div>
-                      <div className="flex justify-center my-1">
-                        <LottoBall number={item.num} size="md" />
-                      </div>
-                      <div className="text-xs font-black text-slate-200 mt-1">{item.count}회</div>
+                    <div
+                      key={item.num}
+                      className="bg-white/95 p-2.5 rounded-2xl border border-rose-100 shadow-xs flex flex-col items-center"
+                    >
+                      <span className="text-[10px] font-black text-rose-500 mb-1.5">
+                        {idx === 0 ? '👑 1위' : `${idx + 1}위`}
+                      </span>
+                      <LottoBall number={item.num} size="md" />
+                      <span className="font-num text-xs font-black text-slate-800 mt-2">
+                        {item.count}회
+                      </span>
                     </div>
                   ))}
                 </div>
               </div>
 
-              {/* 역대 최소 출현 Bottom 5 */}
-              <div className="bg-slate-900/90 border border-slate-800 rounded-2xl p-5 shadow-xl">
+              {/* 최소 출현 Bottom 5 */}
+              <div className="bg-gradient-to-br from-white via-sky-50/40 to-cyan-50/50 border border-sky-200/70 rounded-3xl p-5 sm:p-6 shadow-[0_8px_28px_rgba(14,165,233,0.06)]">
                 <div className="flex items-center justify-between mb-4">
                   <div className="flex items-center gap-2">
-                    <Snowflake className="w-5 h-5 text-cyan-400" />
-                    <h3 className="text-base font-bold text-white">역대 최저 출현 번호 (Bottom 5)</h3>
+                    <span className="w-8 h-8 rounded-2xl bg-sky-100 text-sky-500 flex items-center justify-center">
+                      <Snowflake className="w-5 h-5" />
+                    </span>
+                    <div>
+                      <h3 className="text-base font-black text-slate-900">가장 아껴둔 희귀 번호</h3>
+                      <p className="text-[11px] font-semibold text-slate-400">역대 최저 출현 BOTTOM 5</p>
+                    </div>
                   </div>
-                  <span className="text-[11px] text-cyan-300 bg-cyan-500/10 px-2 py-0.5 rounded-full border border-cyan-500/20">
-                    Cold Numbers
+                  <span className="text-[11px] font-black text-sky-600 bg-sky-100 px-2.5 py-1 rounded-full">
+                    ❄️ COLD 5
                   </span>
                 </div>
-                <div className="grid grid-cols-5 gap-2 text-center">
+
+                <div className="grid grid-cols-5 gap-2 text-center items-end">
                   {bottom5Balls.map((item, idx) => (
-                    <div key={item.num} className="bg-slate-950/70 p-2.5 rounded-xl border border-slate-800">
-                      <div className="text-[10px] font-bold text-cyan-400 mb-1">{45 - idx}위</div>
-                      <div className="flex justify-center my-1">
-                        <LottoBall number={item.num} size="md" />
-                      </div>
-                      <div className="text-xs font-black text-slate-200 mt-1">{item.count}회</div>
+                    <div
+                      key={item.num}
+                      className="bg-white/95 p-2.5 rounded-2xl border border-sky-100 shadow-xs flex flex-col items-center"
+                    >
+                      <span className="text-[10px] font-black text-sky-500 mb-1.5">
+                        {45 - idx}위
+                      </span>
+                      <LottoBall number={item.num} size="md" />
+                      <span className="font-num text-xs font-black text-slate-800 mt-2">
+                        {item.count}회
+                      </span>
                     </div>
                   ))}
                 </div>
               </div>
             </div>
 
-            {/* 번호대별 (색상대별) 누적 출현 점유율 바 */}
-            <div className="bg-slate-900/90 border border-slate-800 rounded-2xl p-5 shadow-xl">
-              <h3 className="text-sm font-bold text-white mb-2 flex items-center gap-2">
-                <BarChart3 className="w-4 h-4 text-purple-400" />
-                색상대(번호대)별 누적 출현 비중
-              </h3>
-              <p className="text-xs text-slate-400 mb-4">
-                로또 6/45 전 회차 누적 통계 기준 각 10개 번호 구간별 점유율입니다.
+            {/* 색상대(번호대)별 누적 출현 비중 바 */}
+            <div className="bg-white border border-slate-200/80 rounded-3xl p-5 sm:p-6 shadow-[0_8px_28px_rgba(15,23,42,0.04)]">
+              <div className="flex items-center justify-between mb-1">
+                <h3 className="text-base font-black text-slate-900 flex items-center gap-2">
+                  <span>🎨</span>
+                  색상대(번호대)별 누적 출현 비율
+                </h3>
+              </div>
+              <p className="text-xs text-slate-500 mb-4">
+                1~45번 공이 어떤 색상 구간에서 얼마나 자주 뽑혔는지 한눈에 비교해 보세요.
               </p>
 
-              {/* 통합 프로그레스 바 */}
-              <div className="h-6 w-full rounded-xl overflow-hidden flex shadow-inner bg-slate-950 border border-slate-800">
-                <div
-                  className="bg-amber-500 hover:opacity-90 transition flex items-center justify-center text-[11px] font-black text-slate-950"
-                  style={{ width: `${(colorGroupStats.yellow / colorGroupStats.total) * 100}%` }}
-                  title={`노랑(1~10): ${((colorGroupStats.yellow / colorGroupStats.total) * 100).toFixed(1)}%`}
-                >
-                  {((colorGroupStats.yellow / colorGroupStats.total) * 100).toFixed(1)}%
-                </div>
-                <div
-                  className="bg-blue-600 hover:opacity-90 transition flex items-center justify-center text-[11px] font-black text-white"
-                  style={{ width: `${(colorGroupStats.blue / colorGroupStats.total) * 100}%` }}
-                  title={`파랑(11~20): ${((colorGroupStats.blue / colorGroupStats.total) * 100).toFixed(1)}%`}
-                >
-                  {((colorGroupStats.blue / colorGroupStats.total) * 100).toFixed(1)}%
-                </div>
-                <div
-                  className="bg-rose-600 hover:opacity-90 transition flex items-center justify-center text-[11px] font-black text-white"
-                  style={{ width: `${(colorGroupStats.red / colorGroupStats.total) * 100}%` }}
-                  title={`빨강(21~30): ${((colorGroupStats.red / colorGroupStats.total) * 100).toFixed(1)}%`}
-                >
-                  {((colorGroupStats.red / colorGroupStats.total) * 100).toFixed(1)}%
-                </div>
-                <div
-                  className="bg-slate-500 hover:opacity-90 transition flex items-center justify-center text-[11px] font-black text-white"
-                  style={{ width: `${(colorGroupStats.gray / colorGroupStats.total) * 100}%` }}
-                  title={`회색(31~40): ${((colorGroupStats.gray / colorGroupStats.total) * 100).toFixed(1)}%`}
-                >
-                  {((colorGroupStats.gray / colorGroupStats.total) * 100).toFixed(1)}%
-                </div>
-                <div
-                  className="bg-emerald-600 hover:opacity-90 transition flex items-center justify-center text-[11px] font-black text-white"
-                  style={{ width: `${(colorGroupStats.green / colorGroupStats.total) * 100}%` }}
-                  title={`초록(41~45): ${((colorGroupStats.green / colorGroupStats.total) * 100).toFixed(1)}%`}
-                >
-                  {((colorGroupStats.green / colorGroupStats.total) * 100).toFixed(1)}%
-                </div>
+              {/* 컬러풀 스택 프로그레스 바 */}
+              <div className="h-9 w-full rounded-2xl overflow-hidden flex shadow-inner bg-slate-100 p-1 gap-1">
+                {[
+                  { label: '노랑', val: colorGroupStats.yellow, cls: 'bg-amber-400 text-amber-950' },
+                  { label: '파랑', val: colorGroupStats.blue, cls: 'bg-sky-500 text-white' },
+                  { label: '빨강', val: colorGroupStats.red, cls: 'bg-rose-500 text-white' },
+                  { label: '회색', val: colorGroupStats.gray, cls: 'bg-slate-500 text-white' },
+                  { label: '초록', val: colorGroupStats.green, cls: 'bg-emerald-500 text-white' },
+                ].map((seg) => {
+                  const pct = (seg.val / colorGroupStats.total) * 100;
+                  return (
+                    <div
+                      key={seg.label}
+                      className={`font-num rounded-xl flex items-center justify-center text-xs font-black transition-all hover:brightness-105 ${seg.cls}`}
+                      style={{ width: `${pct}%` }}
+                      title={`${seg.label}: ${pct.toFixed(1)}% (${seg.val}회)`}
+                    >
+                      {pct.toFixed(1)}%
+                    </div>
+                  );
+                })}
               </div>
 
-              {/* 범례 */}
-              <div className="grid grid-cols-2 sm:grid-cols-5 gap-2 mt-4 text-xs">
-                <div className="flex items-center gap-2 text-slate-300">
-                  <span className="w-3 h-3 rounded-full bg-amber-500" />
-                  <span>1~10번: {colorGroupStats.yellow}회</span>
-                </div>
-                <div className="flex items-center gap-2 text-slate-300">
-                  <span className="w-3 h-3 rounded-full bg-blue-600" />
-                  <span>11~20번: {colorGroupStats.blue}회</span>
-                </div>
-                <div className="flex items-center gap-2 text-slate-300">
-                  <span className="w-3 h-3 rounded-full bg-rose-600" />
-                  <span>21~30번: {colorGroupStats.red}회</span>
-                </div>
-                <div className="flex items-center gap-2 text-slate-300">
-                  <span className="w-3 h-3 rounded-full bg-slate-500" />
-                  <span>31~40번: {colorGroupStats.gray}회</span>
-                </div>
-                <div className="flex items-center gap-2 text-slate-300">
-                  <span className="w-3 h-3 rounded-full bg-emerald-600" />
-                  <span>41~45번(5개): {colorGroupStats.green}회</span>
-                </div>
+              {/* 범례 칩 */}
+              <div className="flex flex-wrap gap-2 mt-4 text-xs font-bold">
+                <span className="flex items-center gap-1.5 bg-amber-50 text-amber-800 px-3 py-1 rounded-full">
+                  <span className="w-2.5 h-2.5 rounded-full bg-amber-400" />
+                  1~10번 · {colorGroupStats.yellow}회
+                </span>
+                <span className="flex items-center gap-1.5 bg-sky-50 text-sky-800 px-3 py-1 rounded-full">
+                  <span className="w-2.5 h-2.5 rounded-full bg-sky-500" />
+                  11~20번 · {colorGroupStats.blue}회
+                </span>
+                <span className="flex items-center gap-1.5 bg-rose-50 text-rose-800 px-3 py-1 rounded-full">
+                  <span className="w-2.5 h-2.5 rounded-full bg-rose-500" />
+                  21~30번 · {colorGroupStats.red}회
+                </span>
+                <span className="flex items-center gap-1.5 bg-slate-100 text-slate-700 px-3 py-1 rounded-full">
+                  <span className="w-2.5 h-2.5 rounded-full bg-slate-500" />
+                  31~40번 · {colorGroupStats.gray}회
+                </span>
+                <span className="flex items-center gap-1.5 bg-emerald-50 text-emerald-800 px-3 py-1 rounded-full">
+                  <span className="w-2.5 h-2.5 rounded-full bg-emerald-500" />
+                  41~45번(5개) · {colorGroupStats.green}회
+                </span>
               </div>
             </div>
 
-            {/* 1부터 45번 전수 빈도수 히트맵 & 상세 바 차트 */}
-            <div className="bg-slate-900/90 border border-slate-800 rounded-2xl p-5 shadow-xl">
-              <div className="flex items-center justify-between mb-4">
-                <h3 className="text-sm font-bold text-white flex items-center gap-2">
-                  <Layers className="w-4 h-4 text-amber-400" />
-                  1~45 전체 번호별 누적 출현 빈도수 뷰
-                </h3>
-                <span className="text-xs text-slate-400">평균: 약 177회</span>
+            {/* 1~45 전체 번호별 누적 출현 빈도수 인터랙티브 그리드 */}
+            <div className="bg-white border border-slate-200/80 rounded-3xl p-5 sm:p-6 shadow-[0_8px_28px_rgba(15,23,42,0.04)]">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-5">
+                <div>
+                  <h3 className="text-base font-black text-slate-900 flex items-center gap-2">
+                    <ArrowUpDown className="w-4 h-4 text-violet-500" />
+                    1~45 전체 번호 출현 랭킹 & 차트
+                  </h3>
+                  <p className="text-xs text-slate-400 mt-0.5">
+                    최신 동기화 회차가 반영된 실시간 누적 빈도예요 (평균 약 177회)
+                  </p>
+                </div>
+
+                {/* 정렬 전환 버튼 */}
+                <div className="flex items-center gap-1.5 bg-slate-100 p-1 rounded-2xl self-start sm:self-auto">
+                  {[
+                    { id: 'num' as const, label: '번호순' },
+                    { id: 'desc' as const, label: '🔥 많은 순' },
+                    { id: 'asc' as const, label: '❄️ 적은 순' },
+                  ].map((opt) => (
+                    <button
+                      key={opt.id}
+                      onClick={() => setStatsSortBy(opt.id)}
+                      className={`px-3 py-1.5 rounded-xl text-xs font-extrabold transition ${
+                        statsSortBy === opt.id
+                          ? 'bg-violet-500 text-white shadow-sm'
+                          : 'text-slate-600 hover:bg-white'
+                      }`}
+                    >
+                      {opt.label}
+                    </button>
+                  ))}
+                </div>
               </div>
 
-              <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-2.5">
-                {Array.from({ length: 45 }, (_, i) => i + 1).map(num => {
-                  const count = CUMULATIVE_BALL_STATS[num] || 0;
-                  const ratio = (count / 200) * 100;
+              <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-3">
+                {sortedAllStats.map(({ num, count }) => {
+                  // 최소~최대 차이를 직관적으로 볼 수 있도록 상대 스케일 계산 (20% ~ 100%)
+                  const span = Math.max(1, maxStatCount - minStatCount);
+                  const relativeRatio = 20 + ((count - minStatCount) / span) * 80;
                   const isHigh = count >= 185;
                   const isLow = count <= 165;
 
                   return (
                     <div
                       key={num}
-                      className="bg-slate-950/60 p-2.5 rounded-xl border border-slate-800/80 flex items-center justify-between gap-2"
+                      className="bg-slate-50/70 hover:bg-white p-3 rounded-2xl border border-slate-100 hover:border-violet-200 hover:shadow-sm transition flex flex-col gap-2"
                     >
-                      <div className="flex items-center gap-2">
-                        <LottoBall number={num} size="sm" />
-                        <div>
-                          <div className="text-xs font-black text-white">{count}회</div>
-                          <div className="text-[10px] text-slate-500">
-                            {isHigh ? (
-                              <span className="text-rose-400 font-bold">다빈도</span>
-                            ) : isLow ? (
-                              <span className="text-cyan-400 font-bold">저빈도</span>
-                            ) : (
-                              '적정 빈도'
-                            )}
+                      <div className="flex items-center justify-between">
+                        <div className="flex items-center gap-2.5">
+                          <LottoBall number={num} size="sm" />
+                          <div>
+                            <div className="font-num text-sm font-black text-slate-900">{count}회</div>
+                            <div className="text-[10px] font-extrabold">
+                              {isHigh ? (
+                                <span className="text-rose-500">🔥 단골 번호</span>
+                              ) : isLow ? (
+                                <span className="text-sky-500">❄️ 희귀 번호</span>
+                              ) : (
+                                <span className="text-slate-400">✨ 평균 빈도</span>
+                              )}
+                            </div>
                           </div>
                         </div>
                       </div>
 
-                      {/* 미니 가로 바 */}
-                      <div className="w-14 bg-slate-800 h-2 rounded-full overflow-hidden">
+                      {/* 직관적 가로 프로그레스 바 */}
+                      <div className="w-full bg-slate-200/70 h-2 rounded-full overflow-hidden">
                         <div
-                          className={`h-full rounded-full ${
-                            isHigh ? 'bg-rose-500' : isLow ? 'bg-cyan-500' : 'bg-amber-400'
+                          className={`h-full rounded-full transition-all duration-500 ${
+                            isHigh
+                              ? 'bg-gradient-to-r from-orange-400 to-rose-500'
+                              : isLow
+                              ? 'bg-gradient-to-r from-cyan-400 to-sky-500'
+                              : 'bg-gradient-to-r from-amber-300 to-amber-400'
                           }`}
-                          style={{ width: `${ratio}%` }}
+                          style={{ width: `${Math.min(100, relativeRatio)}%` }}
                         />
                       </div>
                     </div>
@@ -1870,23 +2125,23 @@ export default function App() {
         )}
       </main>
 
-      {/* 푸터 영역 및 공식 면책 조항 */}
-      <footer className="bg-slate-900 border-t border-slate-800 mt-12 py-8">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 text-center space-y-3">
-          <div className="flex items-center justify-center gap-2 text-amber-400 font-bold text-sm">
-            <ShieldAlert className="w-4 h-4" />
-            <span>건전 복권 구매 및 확률 통계 안내</span>
+      {/* 밝고 깔끔한 푸터 영역 */}
+      <footer className="bg-white/80 border-t border-amber-100 mt-12 py-8">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 text-center space-y-2.5">
+          <div className="inline-flex items-center justify-center gap-1.5 text-amber-700 bg-amber-50 px-3 py-1 rounded-full font-extrabold text-xs border border-amber-200/70">
+            <ShieldAlert className="w-3.5 h-3.5" />
+            <span>건전한 복권 문화 안내</span>
           </div>
-          <p className="text-xs text-slate-400 max-w-2xl mx-auto leading-relaxed">
-            로또 6/45의 모든 추첨은 매 회 독립시행으로 진행되며, 수학적으로 모든 공의 당첨 확률(1/8,145,060)은 동일합니다. 본 웹 애플리케이션에서 제공하는 통계 수치, 적합도 점수, AI 번호 추천 알고리즘은 사용자의 재미와 데이터 분석 참고를 위해 제작된 것으로 당첨을 보장하지 않습니다. 과도한 복권 몰입을 지양하고 건전한 여가로 즐겨주시기 바랍니다.
+          <p className="text-xs text-slate-500 max-w-2xl mx-auto leading-relaxed">
+            로또 6/45의 모든 추첨은 매 회 독립시행으로 진행되며, 모든 조합의 수학적 당첨 확률(1/8,145,060)은 동일합니다. 본 서비스의 통계 차트와 AI 추천은 재미와 참고를 위해 제작되었으며 당첨을 보장하지 않습니다. 소소한 즐거움으로 건전하게 즐겨주세요! 🍀
           </p>
-          <div className="text-[11px] text-slate-600 pt-2 border-t border-slate-800/80">
-            © 2026 LOTTO 6/45 Statistics Engine. All rights reserved.
+          <div className="text-[11px] text-slate-400 pt-2">
+            © 2026 럭키 로또 6/45 AI 놀이터. All rights reserved.
           </div>
         </div>
       </footer>
 
-      {/* AI 로또 도사 럭키봇 챗봇 위젯 */}
+      {/* AI 행운 친구 럭키봇 챗봇 위젯 */}
       <LottoChatbot
         historyData={chatbotHistoryData}
         selectedNumbers={selectedNumbers}

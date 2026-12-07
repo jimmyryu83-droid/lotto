@@ -2,34 +2,40 @@
 @tailwind components;
 @tailwind utilities;
 
-/* 전역 폰트 및 기본 스타일 설정 */
+/* 전역 폰트 및 밝은 테마 기본 스타일 설정 */
 :root {
-  font-family: 'Pretendard', -apple-system, BlinkMacSystemFont, system-ui, Roboto, sans-serif;
-  color-scheme: dark;
+  font-family: 'Pretendard Variable', 'Pretendard', -apple-system, BlinkMacSystemFont, system-ui, Roboto, sans-serif;
+  color-scheme: light;
 }
 
 body {
   margin: 0;
   padding: 0;
-  background-color: #020617;
-  color: #f8fafc;
+  background-color: #FFFDF7;
+  color: #1e293b;
 }
 
-/* 커스텀 스크롤바 */
+/* 숫자 가독성을 높이는 폰트 유틸리티 */
+.font-num {
+  font-family: 'Outfit', 'Pretendard Variable', sans-serif;
+  font-variant-numeric: tabular-nums;
+}
+
+/* 밝고 부드러운 커스텀 스크롤바 */
 ::-webkit-scrollbar {
   width: 8px;
   height: 8px;
 }
 
 ::-webkit-scrollbar-track {
-  background: #0f172a;
+  background: #fef9ee;
 }
 
 ::-webkit-scrollbar-thumb {
-  background: #334155;
-  border-radius: 4px;
+  background: #fcd34d;
+  border-radius: 9999px;
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: #475569;
+  background: #f59e0b;
 }
