@@ -181,38 +181,38 @@ export const QrShareModal: React.FC<QrShareModalProps> = ({
         </div>
 
         {/* QR 모드 전환 탭 */}
-        <div className="grid grid-cols-3 gap-1.5 border-b border-amber-100 bg-white px-4 py-3">
+        <div className="grid grid-cols-3 gap-1.5 border-b border-amber-100 bg-white px-3 sm:px-4 py-2.5 sm:py-3">
           <button
             onClick={() => setMode('lucky')}
-            className={`flex items-center justify-center gap-1.5 rounded-2xl py-2.5 px-2 text-xs font-black transition ${
+            className={`flex items-center justify-center gap-1 sm:gap-1.5 rounded-2xl py-2.5 px-1.5 sm:px-2 text-[11px] sm:text-xs font-black transition whitespace-nowrap break-keep ${
               mode === 'lucky'
                 ? 'bg-amber-100 text-amber-900 ring-2 ring-amber-300'
                 : 'bg-slate-50 text-slate-600 hover:bg-slate-100'
             }`}
           >
-            <Sparkles className="h-3.5 w-3.5 text-orange-500 shrink-0" />
+            <Sparkles className="max-[400px]:hidden h-3.5 w-3.5 text-orange-500 shrink-0" />
             <span>즉석 행운추첨</span>
           </button>
           <button
             onClick={() => setMode('ticket')}
-            className={`flex items-center justify-center gap-1.5 rounded-2xl py-2.5 px-2 text-xs font-black transition ${
+            className={`flex items-center justify-center gap-1 sm:gap-1.5 rounded-2xl py-2.5 px-1.5 sm:px-2 text-[11px] sm:text-xs font-black transition whitespace-nowrap break-keep ${
               mode === 'ticket'
                 ? 'bg-sky-100 text-sky-900 ring-2 ring-sky-300'
                 : 'bg-slate-50 text-slate-600 hover:bg-slate-100'
             }`}
           >
-            <Ticket className="h-3.5 w-3.5 text-sky-600 shrink-0" />
+            <Ticket className="max-[400px]:hidden h-3.5 w-3.5 text-sky-600 shrink-0" />
             <span>내 번호 티켓</span>
           </button>
           <button
             onClick={() => setMode('chat')}
-            className={`flex items-center justify-center gap-1.5 rounded-2xl py-2.5 px-2 text-xs font-black transition ${
+            className={`flex items-center justify-center gap-1 sm:gap-1.5 rounded-2xl py-2.5 px-1.5 sm:px-2 text-[11px] sm:text-xs font-black transition whitespace-nowrap break-keep ${
               mode === 'chat'
                 ? 'bg-emerald-100 text-emerald-900 ring-2 ring-emerald-300'
                 : 'bg-slate-50 text-slate-600 hover:bg-slate-100'
             }`}
           >
-            <Bot className="h-3.5 w-3.5 text-emerald-600 shrink-0" />
+            <Bot className="max-[400px]:hidden h-3.5 w-3.5 text-emerald-600 shrink-0" />
             <span>럭키봇 연결</span>
           </button>
         </div>

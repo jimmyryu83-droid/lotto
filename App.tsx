@@ -150,30 +150,37 @@ const getBallColorConfig = (num: number) => {
   }
 };
 
-// 광택이 살아있는 귀여운 3D 로또 볼 컴포넌트
+// 광택이 살아있는 귀여운 3D 로또 볼 컴포넌트 (responsive=true 시 좁은 화면에서도 6개 1줄 비율 자동 맞춤)
 const LottoBall = ({
   number,
   size = 'md',
   isBonus = false,
   pulse = false,
+  responsive = false,
 }: {
   number: number;
   size?: 'sm' | 'md' | 'lg' | 'xl';
   isBonus?: boolean;
   pulse?: boolean;
+  responsive?: boolean;
 }) => {
   const config = getBallColorConfig(number);
 
-  const sizeClasses =
-    {
-      sm: 'w-8 h-8 text-xs font-extrabold shadow-sm',
-      md: 'w-10 h-10 text-sm font-black shadow-md',
-      lg: 'w-12 h-12 text-base font-black shadow-lg',
-      xl: 'w-14 h-14 text-xl font-black shadow-xl',
-    }[size] || 'w-10 h-10 text-sm font-black';
+  const sizeClasses = responsive
+    ? 'w-full max-w-[44px] aspect-square sm:w-11 sm:h-11 text-xs sm:text-base font-black shadow-md'
+    : {
+        sm: 'w-8 h-8 text-xs font-extrabold shadow-sm',
+        md: 'w-10 h-10 text-sm font-black shadow-md',
+        lg: 'w-12 h-12 text-base font-black shadow-lg',
+        xl: 'w-14 h-14 text-xl font-black shadow-xl',
+      }[size] || 'w-10 h-10 text-sm font-black';
 
   return (
-    <div className="relative inline-flex items-center justify-center select-none group">
+    <div
+      className={`relative inline-flex items-center justify-center select-none group ${
+        responsive ? 'w-full max-w-[44px] sm:w-auto' : ''
+      }`}
+    >
       <div
         className={`font-num rounded-full flex items-center justify-center border ${config.bg} ${config.text} ${config.border} ${sizeClasses} relative overflow-hidden transition-transform duration-200 transform group-hover:scale-110 ${
           pulse ? 'animate-pulse' : ''
@@ -1071,52 +1078,52 @@ export default function App() {
         </div>
       )}
 
-      {/* 밝고 깔끔한 메인 네비게이션 헤더 */}
+      {/* 밝고 깔끔한 메인 네비게이션 헤더 (초소형 커버 화면 340px~데스크톱 완벽 대응) */}
       <header className="sticky top-0 z-40 bg-white/85 backdrop-blur-md border-b border-amber-100/90 shadow-[0_4px_20px_rgba(245,158,11,0.06)]">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3 flex flex-col md:flex-row md:items-center justify-between gap-3">
+        <div className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 py-2.5 sm:py-3 flex flex-col md:flex-row md:items-center justify-between gap-2.5 sm:gap-3">
           {/* 브랜드 로고 & 최신 회차 연동 칩 */}
-          <div className="flex items-center justify-between md:justify-start gap-3">
-            <div className="flex items-center gap-2.5">
-              <div className="w-10 h-10 rounded-2xl bg-gradient-to-br from-amber-300 via-orange-400 to-rose-400 flex items-center justify-center shadow-md shadow-orange-200">
-                <Clover className="w-5 h-5 text-white drop-shadow-sm" />
+          <div className="flex items-center justify-between md:justify-start gap-2 sm:gap-3 min-w-0">
+            <div className="flex items-center gap-2 sm:gap-2.5 min-w-0 shrink-0">
+              <div className="w-8 h-8 sm:w-10 sm:h-10 rounded-xl sm:rounded-2xl bg-gradient-to-br from-amber-300 via-orange-400 to-rose-400 flex items-center justify-center shadow-md shadow-orange-200 shrink-0">
+                <Clover className="w-4 h-4 sm:w-5 sm:h-5 text-white drop-shadow-sm" />
               </div>
-              <div>
-                <div className="flex items-center gap-2">
-                  <h1 className="text-lg sm:text-xl font-black tracking-tight text-slate-900">
+              <div className="min-w-0">
+                <div className="flex items-center gap-1.5 sm:gap-2">
+                  <h1 className="text-[clamp(0.95rem,4.2vw,1.25rem)] font-black tracking-tight text-slate-900 whitespace-nowrap break-keep leading-tight">
                     럭키 로또 <span className="font-num text-orange-500">6/45</span>
                   </h1>
-                  <span className="text-[10px] font-extrabold bg-amber-100 text-amber-800 px-2 py-0.5 rounded-full">
+                  <span className="max-[400px]:hidden text-[10px] font-extrabold bg-amber-100 text-amber-800 px-2 py-0.5 rounded-full whitespace-nowrap break-keep shrink-0">
                     AI 놀이터
                   </span>
                 </div>
-                <p className="text-xs text-slate-500 font-medium hidden sm:block">
+                <p className="text-xs text-slate-500 font-medium hidden sm:block whitespace-nowrap">
                   한눈에 보는 즐거운 로또 통계 & 번호 분석기
                 </p>
               </div>
             </div>
 
             {/* 동행복권 최신 회차 연동 상태 배지 & QR 공유 버튼 */}
-            <div className="flex items-center gap-2">
-              <div className="flex items-center gap-1.5 bg-emerald-50 border border-emerald-200/80 rounded-full px-3 py-1.5 text-xs">
+            <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
+              <div className="flex items-center gap-1 sm:gap-1.5 bg-emerald-50 border border-emerald-200/80 rounded-full px-2 sm:px-3 py-1.5 text-[11px] sm:text-xs whitespace-nowrap break-keep shrink-0">
                 {isSyncing ? (
-                  <div className="flex items-center gap-1.5 text-amber-700 font-bold">
-                    <Loader2 className="w-3.5 h-3.5 text-amber-500 animate-spin" />
+                  <div className="flex items-center gap-1 text-amber-700 font-bold whitespace-nowrap">
+                    <Loader2 className="w-3 h-3 sm:w-3.5 sm:h-3.5 text-amber-500 animate-spin shrink-0" />
                     <span>동기화 ({syncProgress.current}/{syncProgress.total})</span>
                   </div>
                 ) : (
                   <>
-                    <span className="relative flex h-2 w-2">
+                    <span className="relative flex h-2 w-2 shrink-0">
                       <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75" />
                       <span className="relative inline-flex rounded-full h-2 w-2 bg-emerald-500" />
                     </span>
-                    <span className="text-emerald-800 font-bold" title={syncStatus}>
+                    <span className="text-emerald-800 font-bold whitespace-nowrap break-keep" title={syncStatus}>
                       최신 <span className="font-num">{historyData[0]?.round || 1253}</span>회
                     </span>
                     <button
                       onClick={() => syncLatestLottoData(historyData, true)}
                       disabled={isSyncing}
                       title="최신 회차 새로고침"
-                      className="p-0.5 hover:bg-emerald-100 rounded-full text-emerald-600 transition"
+                      className="p-0.5 hover:bg-emerald-100 rounded-full text-emerald-600 transition shrink-0"
                     >
                       <RotateCcw className="w-3 h-3" />
                     </button>
@@ -1126,82 +1133,82 @@ export default function App() {
 
               <button
                 onClick={() => openQrModal('lucky')}
-                className="flex items-center gap-1.5 rounded-full bg-gradient-to-r from-amber-400 via-orange-400 to-rose-400 px-3.5 py-1.5 text-xs font-black text-white shadow-sm shadow-orange-200 transition hover:brightness-105 active:scale-95"
+                className="flex items-center gap-1 sm:gap-1.5 rounded-full bg-gradient-to-r from-amber-400 via-orange-400 to-rose-400 px-2.5 sm:px-3.5 py-1.5 text-[11px] sm:text-xs font-black text-white shadow-sm shadow-orange-200 transition hover:brightness-105 active:scale-95 whitespace-nowrap break-keep shrink-0"
                 title="QR 코드 공유 및 모바일 연결"
               >
-                <QrCode className="w-3.5 h-3.5" />
+                <QrCode className="w-3.5 h-3.5 shrink-0" />
                 <span>QR 공유</span>
               </button>
             </div>
           </div>
 
           {/* 4개 컬러풀 필(pill) 탭 네비게이션 */}
-          <nav className="grid grid-cols-4 md:flex items-center gap-1.5 bg-slate-100/80 p-1.5 rounded-2xl border border-slate-200/60">
+          <nav className="grid grid-cols-4 md:flex items-center gap-1 sm:gap-1.5 bg-slate-100/80 p-1 sm:p-1.5 rounded-2xl border border-slate-200/60">
             <button
               onClick={() => setActiveTab('manual')}
-              className={`flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl text-xs sm:text-sm font-extrabold transition-all ${
+              className={`flex items-center justify-center gap-1 sm:gap-1.5 px-1.5 sm:px-3 py-2 rounded-xl text-[11px] sm:text-sm font-extrabold transition-all whitespace-nowrap break-keep ${
                 activeTab === 'manual'
                   ? 'bg-gradient-to-r from-amber-400 to-orange-400 text-white shadow-md shadow-orange-200'
                   : 'text-slate-600 hover:text-slate-900 hover:bg-white/70'
               }`}
             >
-              <Sliders className="w-3.5 h-3.5 shrink-0" />
-              <span className="truncate">내 번호 분석</span>
+              <Sliders className="max-[420px]:hidden w-3.5 h-3.5 shrink-0" />
+              <span>내 번호 분석</span>
             </button>
             <button
               onClick={() => setActiveTab('recommend')}
-              className={`flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl text-xs sm:text-sm font-extrabold transition-all ${
+              className={`flex items-center justify-center gap-1 sm:gap-1.5 px-1.5 sm:px-3 py-2 rounded-xl text-[11px] sm:text-sm font-extrabold transition-all whitespace-nowrap break-keep ${
                 activeTab === 'recommend'
                   ? 'bg-gradient-to-r from-sky-400 to-blue-500 text-white shadow-md shadow-sky-200'
                   : 'text-slate-600 hover:text-slate-900 hover:bg-white/70'
               }`}
             >
-              <Sparkles className="w-3.5 h-3.5 shrink-0" />
-              <span className="truncate">AI 뽑기</span>
+              <Sparkles className="max-[420px]:hidden w-3.5 h-3.5 shrink-0" />
+              <span>AI 뽑기</span>
             </button>
             <button
               onClick={() => setActiveTab('history')}
-              className={`flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl text-xs sm:text-sm font-extrabold transition-all ${
+              className={`flex items-center justify-center gap-1 sm:gap-1.5 px-1.5 sm:px-3 py-2 rounded-xl text-[11px] sm:text-sm font-extrabold transition-all whitespace-nowrap break-keep ${
                 activeTab === 'history'
                   ? 'bg-gradient-to-r from-emerald-400 to-teal-500 text-white shadow-md shadow-emerald-200'
                   : 'text-slate-600 hover:text-slate-900 hover:bg-white/70'
               }`}
             >
-              <History className="w-3.5 h-3.5 shrink-0" />
-              <span className="truncate">역대 회차</span>
+              <History className="max-[420px]:hidden w-3.5 h-3.5 shrink-0" />
+              <span>역대 회차</span>
             </button>
             <button
               onClick={() => setActiveTab('stats')}
-              className={`flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl text-xs sm:text-sm font-extrabold transition-all ${
+              className={`flex items-center justify-center gap-1 sm:gap-1.5 px-1.5 sm:px-3 py-2 rounded-xl text-[11px] sm:text-sm font-extrabold transition-all whitespace-nowrap break-keep ${
                 activeTab === 'stats'
                   ? 'bg-gradient-to-r from-violet-500 to-pink-500 text-white shadow-md shadow-pink-200'
                   : 'text-slate-600 hover:text-slate-900 hover:bg-white/70'
               }`}
             >
-              <BarChart3 className="w-3.5 h-3.5 shrink-0" />
-              <span className="truncate">1~45 통계</span>
+              <BarChart3 className="max-[420px]:hidden w-3.5 h-3.5 shrink-0" />
+              <span>1~45 통계</span>
             </button>
           </nav>
         </div>
       </header>
 
       {/* 가벼운 안내 한 줄 배너 */}
-      <div className="max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 pt-4">
-        <div className="flex items-center justify-between gap-2 bg-amber-50/90 border border-amber-200/70 rounded-2xl px-4 py-2 text-xs text-amber-900">
+      <div className="max-w-7xl w-full mx-auto px-3 sm:px-6 lg:px-8 pt-3.5 sm:pt-4">
+        <div className="flex items-center justify-between gap-2 bg-amber-50/90 border border-amber-200/70 rounded-2xl px-3.5 sm:px-4 py-2 text-xs text-amber-900 break-keep">
           <div className="flex items-center gap-2">
-            <span className="text-sm">💡</span>
-            <span className="font-medium">
+            <span className="text-sm shrink-0">💡</span>
+            <span className="font-medium leading-relaxed">
               로또는 매 회차 독립시행! 통계 점수와 AI 추천은 <strong>재미있는 참고 지표</strong>로 가볍게 즐겨보세요.
             </span>
           </div>
-          <span className="hidden md:inline-block shrink-0 font-bold text-amber-700 bg-white/80 px-2.5 py-0.5 rounded-full border border-amber-200/60">
+          <span className="hidden md:inline-block shrink-0 font-bold text-amber-700 bg-white/80 px-2.5 py-0.5 rounded-full border border-amber-200/60 whitespace-nowrap">
             🍀 건전한 행운 습관
           </span>
         </div>
       </div>
 
-      {/* 메인 콘텐츠 영역 */}
-      <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-5 md:py-6">
+      {/* 메인 콘텐츠 영역 (하단 플로팅 챗봇과 겹치지 않도록 하단 여백 pb-24 확보) */}
+      <main className="flex-1 max-w-7xl w-full mx-auto px-3 sm:px-6 lg:px-8 pt-4 sm:pt-6 pb-24">
         {/* ========================================================
             TAB 1: 내 번호 분석기 (마킹 & 한눈에 보는 시각화 리포트)
            ======================================================== */}
@@ -1233,56 +1240,56 @@ export default function App() {
             )}
 
             {/* 상단 선택 번호 티켓 & 빠른 액션 바 */}
-            <div className="bg-white border border-amber-100 rounded-3xl p-5 sm:p-6 shadow-[0_10px_30px_rgba(245,158,11,0.07)]">
+            <div className="bg-white border border-amber-100 rounded-3xl p-4 sm:p-6 shadow-[0_10px_30px_rgba(245,158,11,0.07)]">
               <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
                 <div>
-                  <div className="inline-flex items-center gap-1.5 text-xs font-extrabold text-orange-600 bg-orange-50 px-3 py-1 rounded-full border border-orange-100 mb-1.5">
+                  <div className="inline-flex items-center gap-1.5 text-xs font-extrabold text-orange-600 bg-orange-50 px-3 py-1 rounded-full border border-orange-100 mb-1.5 whitespace-nowrap break-keep">
                     <span>🎯</span>
                     <span>내 행운 번호 진단</span>
                   </div>
-                  <h2 className="text-xl sm:text-2xl font-black text-slate-900 tracking-tight">
+                  <h2 className="text-lg sm:text-2xl font-black text-slate-900 tracking-tight break-keep">
                     번호 6개를 고르면 점수가 바로 나와요!
                   </h2>
                 </div>
 
                 {/* 빠른 제어 액션 버튼들 */}
-                <div className="flex flex-wrap items-center gap-2">
+                <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
                   <button
                     onClick={autoFillRemaining}
                     disabled={selectedNumbers.length === 6}
-                    className="flex items-center gap-1.5 px-3.5 py-2 bg-sky-50 hover:bg-sky-100 disabled:opacity-40 text-sky-700 text-xs font-extrabold rounded-2xl border border-sky-200 transition active:scale-95"
+                    className="flex items-center gap-1.5 px-3 sm:px-3.5 py-2 bg-sky-50 hover:bg-sky-100 disabled:opacity-40 text-sky-700 text-xs font-extrabold rounded-2xl border border-sky-200 transition active:scale-95 whitespace-nowrap break-keep"
                   >
-                    <Sparkles className="w-3.5 h-3.5" />
+                    <Sparkles className="w-3.5 h-3.5 shrink-0" />
                     <span>반자동 채우기 ({6 - selectedNumbers.length})</span>
                   </button>
                   <button
                     onClick={randomizeAll}
-                    className="flex items-center gap-1.5 px-3.5 py-2 bg-amber-50 hover:bg-amber-100 text-amber-800 text-xs font-extrabold rounded-2xl border border-amber-200 transition active:scale-95"
+                    className="flex items-center gap-1.5 px-3 sm:px-3.5 py-2 bg-amber-50 hover:bg-amber-100 text-amber-800 text-xs font-extrabold rounded-2xl border border-amber-200 transition active:scale-95 whitespace-nowrap break-keep"
                   >
-                    <Shuffle className="w-3.5 h-3.5" />
+                    <Shuffle className="w-3.5 h-3.5 shrink-0" />
                     <span>완전 랜덤</span>
                   </button>
                   <button
                     onClick={resetSelection}
-                    className="flex items-center gap-1.5 px-3.5 py-2 bg-rose-50 hover:bg-rose-100 text-rose-600 text-xs font-extrabold rounded-2xl border border-rose-200 transition active:scale-95"
+                    className="flex items-center gap-1.5 px-3 sm:px-3.5 py-2 bg-rose-50 hover:bg-rose-100 text-rose-600 text-xs font-extrabold rounded-2xl border border-rose-200 transition active:scale-95 whitespace-nowrap break-keep"
                   >
-                    <RotateCcw className="w-3.5 h-3.5" />
+                    <RotateCcw className="w-3.5 h-3.5 shrink-0" />
                     <span>비우기</span>
                   </button>
                   {selectedNumbers.length === 6 && (
                     <>
                       <button
                         onClick={() => copyToClipboard(selectedNumbers, '내 번호')}
-                        className="flex items-center gap-1.5 px-4 py-2 bg-gradient-to-r from-amber-400 to-orange-400 hover:brightness-105 text-white text-xs font-black rounded-2xl shadow-sm transition active:scale-95"
+                        className="flex items-center gap-1.5 px-3.5 sm:px-4 py-2 bg-gradient-to-r from-amber-400 to-orange-400 hover:brightness-105 text-white text-xs font-black rounded-2xl shadow-sm transition active:scale-95 whitespace-nowrap break-keep"
                       >
-                        <Copy className="w-3.5 h-3.5" />
+                        <Copy className="w-3.5 h-3.5 shrink-0" />
                         <span>번호 복사</span>
                       </button>
                       <button
                         onClick={() => openQrModal('ticket', selectedNumbers)}
-                        className="flex items-center gap-1.5 px-4 py-2 bg-gradient-to-r from-sky-500 to-indigo-500 hover:brightness-105 text-white text-xs font-black rounded-2xl shadow-sm transition active:scale-95"
+                        className="flex items-center gap-1.5 px-3.5 sm:px-4 py-2 bg-gradient-to-r from-sky-500 to-indigo-500 hover:brightness-105 text-white text-xs font-black rounded-2xl shadow-sm transition active:scale-95 whitespace-nowrap break-keep"
                       >
-                        <QrCode className="w-3.5 h-3.5" />
+                        <QrCode className="w-3.5 h-3.5 shrink-0" />
                         <span>QR 티켓</span>
                       </button>
                     </>
@@ -1290,39 +1297,41 @@ export default function App() {
                 </div>
               </div>
 
-              {/* 현재 선택한 6개 볼 슬롯 */}
-              <div className="mt-5 p-4 rounded-2xl bg-gradient-to-r from-[#FFFDF5] via-[#FFF9EC] to-[#F5FAFF] border-2 border-dashed border-amber-200 flex flex-col sm:flex-row items-center justify-between gap-4">
-                <div className="flex flex-wrap items-center justify-center sm:justify-start gap-2.5">
-                  <span className="text-xs font-extrabold text-slate-500 mr-1">
+              {/* 현재 선택한 6개 볼 슬롯 (좁은 320px~375px 화면에서도 무조건 1줄 배치) */}
+              <div className="mt-4 sm:mt-5 p-3 sm:p-4 rounded-2xl bg-gradient-to-r from-[#FFFDF5] via-[#FFF9EC] to-[#F5FAFF] border-2 border-dashed border-amber-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3 sm:gap-4">
+                <div className="w-full sm:w-auto flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-3">
+                  <span className="text-xs font-extrabold text-slate-500 whitespace-nowrap break-keep self-start sm:self-center">
                     선택한 공 (<span className="font-num text-orange-500">{selectedNumbers.length}</span>/6)
                   </span>
-                  {selectedNumbers.map((n) => (
-                    <button
-                      key={n}
-                      onClick={() => toggleNumber(n)}
-                      className="cursor-pointer focus:outline-none"
-                      title="클릭하면 선택이 해제돼요"
-                    >
-                      <LottoBall number={n} size="lg" />
-                    </button>
-                  ))}
-                  {Array.from({ length: 6 - selectedNumbers.length }).map((_, idx) => (
-                    <div
-                      key={`empty-${idx}`}
-                      className="w-12 h-12 rounded-full border-2 border-dashed border-amber-300/80 bg-white/80 flex items-center justify-center text-sm text-amber-400 font-black"
-                    >
-                      ?
-                    </div>
-                  ))}
+                  <div className="grid grid-cols-6 gap-1.5 w-full sm:w-auto sm:flex sm:items-center sm:gap-2.5">
+                    {selectedNumbers.map((n) => (
+                      <button
+                        key={n}
+                        onClick={() => toggleNumber(n)}
+                        className="w-full sm:w-auto flex items-center justify-center cursor-pointer focus:outline-none"
+                        title="클릭하면 선택이 해제돼요"
+                      >
+                        <LottoBall number={n} size="lg" responsive />
+                      </button>
+                    ))}
+                    {Array.from({ length: 6 - selectedNumbers.length }).map((_, idx) => (
+                      <div
+                        key={`empty-${idx}`}
+                        className="w-full max-w-[44px] aspect-square mx-auto sm:w-11 sm:h-11 rounded-full border-2 border-dashed border-amber-300/80 bg-white/80 flex items-center justify-center text-xs sm:text-sm text-amber-400 font-black"
+                      >
+                        ?
+                      </div>
+                    ))}
+                  </div>
                 </div>
 
                 {selectedNumbers.length < 6 ? (
-                  <div className="text-xs font-bold text-orange-700 bg-orange-100/80 px-3.5 py-2 rounded-xl flex items-center gap-1.5">
+                  <div className="w-full sm:w-auto justify-center text-xs font-bold text-orange-700 bg-orange-100/80 px-3 py-2 rounded-xl flex items-center gap-1.5 whitespace-nowrap break-keep">
                     <Info className="w-4 h-4 shrink-0" />
                     <span>{6 - selectedNumbers.length}개만 더 고르면 분석표가 열려요!</span>
                   </div>
                 ) : (
-                  <div className="text-xs font-bold text-emerald-700 bg-emerald-100/80 px-3.5 py-2 rounded-xl flex items-center gap-1.5">
+                  <div className="w-full sm:w-auto justify-center text-xs font-bold text-emerald-700 bg-emerald-100/80 px-3 py-2 rounded-xl flex items-center gap-1.5 whitespace-nowrap break-keep">
                     <CheckCircle2 className="w-4 h-4 shrink-0" />
                     <span>공을 누르면 쉽게 뺄 수 있어요</span>
                   </div>
@@ -1885,23 +1894,25 @@ export default function App() {
                         <span className="text-xs font-bold text-slate-500 sm:hidden">게임</span>
                       </div>
 
-                      {/* 6개 로또 볼 */}
-                      <div className="flex items-center gap-2 flex-wrap">
+                      {/* 6개 로또 볼 (좁은 모바일에서도 1줄 유지) */}
+                      <div className="grid grid-cols-6 gap-1.5 w-full sm:w-auto sm:flex sm:items-center sm:gap-2">
                         {game.map((num) => (
-                          <LottoBall key={num} number={num} size="md" />
+                          <div key={num} className="flex items-center justify-center">
+                            <LottoBall number={num} size="md" responsive />
+                          </div>
                         ))}
                       </div>
 
                       {/* 한눈에 보는 미니 요약 칩 */}
                       {gameAnalysis && (
                         <div className="flex items-center gap-1.5 flex-wrap text-xs">
-                          <span className="bg-slate-100 text-slate-700 px-2.5 py-1 rounded-xl font-bold">
+                          <span className="bg-slate-100 text-slate-700 px-2.5 py-1 rounded-xl font-bold whitespace-nowrap break-keep">
                             합 <span className="font-num font-black">{gameAnalysis.sum}</span>
                           </span>
-                          <span className="bg-slate-100 text-slate-700 px-2.5 py-1 rounded-xl font-bold">
+                          <span className="bg-slate-100 text-slate-700 px-2.5 py-1 rounded-xl font-bold whitespace-nowrap break-keep">
                             홀짝 <span className="font-num font-black">{gameAnalysis.oddEvenText}</span>
                           </span>
-                          <span className={`px-2.5 py-1 rounded-xl font-black border ${gameAnalysis.gradeColor}`}>
+                          <span className={`px-2.5 py-1 rounded-xl font-black border whitespace-nowrap break-keep ${gameAnalysis.gradeColor}`}>
                             {gameAnalysis.gradeEmoji} {gameAnalysis.totalScore}점 ({gameAnalysis.grade})
                           </span>
                         </div>
@@ -1909,25 +1920,25 @@ export default function App() {
                     </div>
 
                     {/* 액션 버튼 */}
-                    <div className="flex items-center gap-2 self-end lg:self-center">
+                    <div className="flex items-center gap-1.5 sm:gap-2 self-end lg:self-center">
                       <button
                         onClick={() => openQrModal('ticket', game)}
-                        className="px-3 py-2 bg-sky-50 hover:bg-sky-100 text-sky-700 text-xs font-extrabold rounded-xl border border-sky-200 flex items-center gap-1 transition"
+                        className="px-2.5 sm:px-3 py-2 bg-sky-50 hover:bg-sky-100 text-sky-700 text-xs font-extrabold rounded-xl border border-sky-200 flex items-center gap-1 transition whitespace-nowrap break-keep"
                         title="이 게임 번호를 QR 티켓으로 공유"
                       >
-                        <QrCode className="w-3.5 h-3.5" />
+                        <QrCode className="w-3.5 h-3.5 shrink-0" />
                         <span>QR</span>
                       </button>
                       <button
                         onClick={() => copyToClipboard(game, `게임 ${String.fromCharCode(65 + index)}`)}
-                        className="px-3.5 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-extrabold rounded-xl flex items-center gap-1.5 transition"
+                        className="px-3 sm:px-3.5 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-extrabold rounded-xl flex items-center gap-1.5 transition whitespace-nowrap break-keep"
                       >
-                        <Copy className="w-3.5 h-3.5" />
+                        <Copy className="w-3.5 h-3.5 shrink-0" />
                         <span>복사</span>
                       </button>
                       <button
                         onClick={() => loadIntoAnalyzer(game)}
-                        className="px-3.5 py-2 bg-amber-100 hover:bg-amber-200 text-amber-900 text-xs font-black rounded-xl flex items-center gap-1.5 transition"
+                        className="px-3 sm:px-3.5 py-2 bg-amber-100 hover:bg-amber-200 text-amber-900 text-xs font-black rounded-xl flex items-center gap-1.5 transition whitespace-nowrap break-keep"
                       >
                         <span>분석기로 보내기</span>
                         <ArrowRight className="w-3.5 h-3.5" />
@@ -2451,8 +2462,8 @@ export default function App() {
         )}
       </main>
 
-      {/* 밝고 깔끔한 푸터 영역 */}
-      <footer className="bg-white/80 border-t border-amber-100 mt-12 py-8">
+      {/* 밝고 깔끔한 푸터 영역 (모바일 플로팅 챗봇 버튼 여백 확보) */}
+      <footer className="bg-white/80 border-t border-amber-100 pt-8 pb-24 sm:pb-12">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 text-center space-y-2.5">
           <div className="inline-flex items-center justify-center gap-1.5 text-amber-700 bg-amber-50 px-3 py-1 rounded-full font-extrabold text-xs border border-amber-200/70">
             <ShieldAlert className="w-3.5 h-3.5" />
@@ -2551,15 +2562,15 @@ export default function App() {
                 </div>
               )}
 
-              {/* 추첨된 6개 볼 */}
-              <div className="flex items-center justify-center gap-2 py-3 px-2 rounded-3xl bg-white border-2 border-dashed border-amber-200 shadow-inner">
+              {/* 추첨된 6개 볼 (좁은 화면에서도 1줄 유지) */}
+              <div className="grid grid-cols-6 gap-1.5 sm:flex sm:items-center sm:justify-center sm:gap-2 py-3 px-2.5 rounded-3xl bg-white border-2 border-dashed border-amber-200 shadow-inner">
                 {luckyDrawModal.numbers.map((num, idx) => (
                   <div
                     key={`${idx}-${num}`}
-                    className={luckyDrawModal.isSpinning ? 'animate-bounce' : ''}
+                    className={`flex items-center justify-center ${luckyDrawModal.isSpinning ? 'animate-bounce' : ''}`}
                     style={{ animationDelay: `${idx * 60}ms` }}
                   >
-                    <LottoBall number={num} size="md" />
+                    <LottoBall number={num} size="md" responsive />
                   </div>
                 ))}
               </div>

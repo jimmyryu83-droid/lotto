@@ -13,6 +13,8 @@ body {
   padding: 0;
   background-color: #FFFDF7;
   color: #1e293b;
+  word-break: keep-all;
+  overflow-wrap: break-word;
 }
 
 /* 숫자 가독성을 높이는 폰트 유틸리티 */

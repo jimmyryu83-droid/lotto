@@ -564,25 +564,26 @@ ${queriedRoundsContext ? `\n${queriedRoundsContext}` : ''}
 
     return (
         <>
-            {/* 우측 하단 귀여운 플로팅 버튼 */}
+            {/* 우측 하단 귀여운 플로팅 버튼 (모바일에서는 화면 가림 방지를 위해 컴팩트 크기 유지) */}
             {!isOpen && (
                 <button
                     onClick={() => setIsOpen(true)}
-                    className="fixed bottom-5 right-5 z-50 flex items-center gap-2.5 rounded-full border-2 border-white bg-gradient-to-r from-amber-400 via-orange-400 to-rose-400 py-2.5 pl-3 pr-5 text-white shadow-[0_12px_30px_rgba(251,146,60,0.45)] transition-all duration-300 hover:-translate-y-1 hover:scale-105 active:scale-95"
+                    className="fixed bottom-4 right-4 sm:bottom-5 sm:right-5 z-50 flex items-center gap-1.5 sm:gap-2.5 rounded-full border-2 border-white bg-gradient-to-r from-amber-400 via-orange-400 to-rose-400 py-1.5 pl-2 pr-3 sm:py-2.5 sm:pl-3 sm:pr-5 text-white shadow-[0_10px_24px_rgba(251,146,60,0.42)] transition-all duration-300 hover:-translate-y-1 hover:scale-105 active:scale-95 whitespace-nowrap break-keep"
                 >
-                    <div className="relative flex items-center justify-center rounded-full bg-white/95 p-0.5 shadow-sm">
+                    <div className="relative flex items-center justify-center rounded-full bg-white/95 p-0.5 shadow-sm shrink-0">
                         <LuckyBotAvatar size="sm" />
-                        <span className="absolute -right-0.5 -top-0.5 flex h-3 w-3">
+                        <span className="absolute -right-0.5 -top-0.5 flex h-2.5 w-2.5 sm:h-3 sm:w-3">
                             <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-300 opacity-80" />
-                            <span className="relative inline-flex h-3 w-3 rounded-full border border-white bg-emerald-400" />
+                            <span className="relative inline-flex h-2.5 w-2.5 sm:h-3 sm:w-3 rounded-full border border-white bg-emerald-400" />
                         </span>
                     </div>
                     <div className="text-left">
-                        <div className="text-[11px] font-bold text-amber-50">
+                        <div className="hidden sm:block text-[11px] font-bold text-amber-50 whitespace-nowrap">
                             AI 행운 친구 🍀
                         </div>
-                        <div className="text-sm font-black leading-tight tracking-tight drop-shadow-sm">
-                            럭키봇에게 물어봐!
+                        <div className="text-xs sm:text-sm font-black leading-tight tracking-tight drop-shadow-sm whitespace-nowrap">
+                            <span className="sm:hidden">럭키봇</span>
+                            <span className="hidden sm:inline">럭키봇에게 물어봐!</span>
                         </div>
                     </div>
                 </button>
